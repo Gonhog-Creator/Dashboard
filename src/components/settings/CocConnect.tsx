@@ -105,7 +105,7 @@ export function CocConnect({ initial }: { initial: Record<string, string> }) {
       <p className="text-xs text-muted-foreground">
         Keys are bound to whitelisted IPs — whitelist this PC&apos;s public IP
         when creating the key. If your IP rotates, set{" "}
-        <code>COC_API_BASE=https://proxy.royaleapi.dev/v1</code> in{" "}
+        <code className="break-all">COC_API_BASE=https://proxy.royaleapi.dev/v1</code> in{" "}
         <code>.env</code> and whitelist <code>45.79.218.79</code> instead.
       </p>
       <a

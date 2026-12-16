@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -28,15 +28,19 @@ export function BulkAddDialog({
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [prevOpen, setPrevOpen] = useState(open);
 
-  useEffect(() => {
-    if (!open) return;
-    setNames("");
-    setLocation("");
-    setCompany("");
-    setTags("");
-    setError(null);
-  }, [open]);
+  // Reset the form each time the dialog opens.
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
+      setNames("");
+      setLocation("");
+      setCompany("");
+      setTags("");
+      setError(null);
+    }
+  }
 
   const count = names
     .split("\n")

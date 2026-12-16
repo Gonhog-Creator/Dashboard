@@ -15,6 +15,7 @@ const itemSchema = z.object({
 const layoutSchema = z.object({
   cols: z.number().int().min(1).max(12),
   items: z.array(itemSchema).max(50),
+  removed: z.array(z.string()).max(50).optional(),
 });
 
 export async function GET() {

@@ -7,8 +7,14 @@ import {
   type Layout,
   type LayoutItem,
 } from "react-grid-layout";
-import { Check, Columns3, Minus, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Check, Columns3, Minus, Pencil, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Widget } from "@/components/layout/Widget";
 import { Clock } from "@/components/Clock";
 import {
@@ -32,6 +38,8 @@ import {
 import { TaskList, type TaskItem } from "@/components/tasks/TaskList";
 import { ReportList, type Report } from "@/components/reports/ReportList";
 import { SystemMonitor } from "@/components/SystemMonitor";
+import { HealthStrip } from "@/components/HealthStrip";
+import { ImmichWidget } from "@/components/ImmichWidget";
 import {
   FinanceWidget,
   type FinanceWidgetData,
@@ -40,6 +48,10 @@ import {
   CocWidget,
   type CocWidgetData,
 } from "@/components/coc/CocWidget";
+import {
+  FitnessWidget,
+  type FitnessWidgetData,
+} from "@/components/fitness/FitnessWidget";
 import { RefreshTile } from "@/components/RefreshTile";
 import { cn } from "@/lib/utils";
 import type { TonightConditions } from "@/types";
@@ -57,6 +69,7 @@ export interface DashboardData {
   links: Link[] | null;
   finance: FinanceWidgetData | null;
   coc: CocWidgetData | null;
+  fitness: FitnessWidgetData | null;
 }
 
 import "react-grid-layout/css/styles.css";
@@ -200,6 +213,52 @@ const WIDGETS: Record<string, WidgetDef> = {
       </Widget>
     ),
   },
+  health: {
+    minW: 2,
+    minH: 2,
+    render: () => (
+      <Widget title="Pipeline health" className="h-full" contentClassName={SCROLL}>
+        <HealthStrip />
+      </Widget>
+    ),
+  },
+  fitness: {
+    minW: 1,
+    minH: 2,
+    render: (d) => (
+      <Widget title="Health" className="h-full" contentClassName={SCROLL}>
+        <FitnessWidget initialData={d.fitness} />
+      </Widget>
+    ),
+  },
+  immich: {
+    minW: 1,
+    minH: 2,
+    render: () => (
+      <Widget title="Immich" className="h-full" contentClassName={SCROLL}>
+        <ImmichWidget />
+      </Widget>
+    ),
+  },
+};
+
+/** Display names for the tile library — every registry key must have one. */
+const WIDGET_LABELS: Record<string, string> = {
+  now: "Clock",
+  tonight: "Tonight's sky",
+  agenda: "Agenda",
+  tasks: "Tasks",
+  targets: "Astro targets",
+  report: "Reports",
+  needsUpdate: "Needs update",
+  system: "System monitor",
+  links: "Quick links",
+  finance: "Finance",
+  coc: "Clash of Clans",
+  refresh: "Refresh",
+  health: "Pipeline health",
+  fitness: "Health",
+  immich: "Immich",
 };
 
 /** Default arrangement at 6 columns — 2 grid units = 1 of the old fixed columns. */
@@ -216,20 +275,51 @@ const DEFAULT_LAYOUT: LayoutItem[] = [
   { i: "finance", x: 2, y: 24, w: 2, h: 4 },
   { i: "coc", x: 4, y: 24, w: 2, h: 4 },
   { i: "refresh", x: 0, y: 24, w: 2, h: 4 },
+  { i: "fitness", x: 2, y: 28, w: 2, h: 3 },
+  // Bottom by default so it never collides with tiles a user has already
+  // positioned — drag it to the top in edit mode if you want it glanceable.
+  { i: "health", x: 0, y: 31, w: 6, h: 2 },
+  { i: "immich", x: 0, y: 33, w: 2, h: 3 },
 ];
 
 export interface SavedLayout {
   cols: number;
   items: { i: string; x: number; y: number; w: number; h: number }[];
+  /** Widget keys the user explicitly removed — they stay in the library
+   *  instead of reappearing. New widget types (never seen, not removed)
+   *  are auto-added at their default position so updates stay discoverable. */
+  removed?: string[];
 }
 
-/** Saved positions win per widget; anything new/unknown falls back to defaults. */
-function mergeLayout(saved: SavedLayout["items"] | null): LayoutItem[] {
-  return DEFAULT_LAYOUT.map((def) => {
-    const s = saved?.find((it) => it.i === def.i);
-    if (!s || !WIDGETS[def.i]) return { ...def };
-    return { i: def.i, x: s.x, y: s.y, w: s.w, h: s.h };
-  });
+/** Reconcile the saved layout with the widget registry.
+ *  - saved positions win per widget
+ *  - removed tiles stay off the grid (in the library)
+ *  - widgets never seen before (absent from both items and removed) appear
+ *    at their default position so new tiles surface automatically */
+function mergeLayout(saved: SavedLayout | null): {
+  items: LayoutItem[];
+  removed: string[];
+} {
+  const removed = new Set(saved?.removed ?? []);
+  const savedItems = saved?.items ?? null;
+  const items: LayoutItem[] = [];
+  for (const def of DEFAULT_LAYOUT) {
+    if (!WIDGETS[def.i]) continue;
+    if (removed.has(def.i)) continue;
+    const s = savedItems?.find((it) => it.i === def.i);
+    if (s) {
+      items.push({ i: def.i, x: s.x, y: s.y, w: s.w, h: s.h });
+    } else {
+      items.push({ ...def });
+    }
+  }
+  // Positions for widgets not in DEFAULT_LAYOUT (future non-default tiles)
+  for (const s of savedItems ?? []) {
+    if (items.some((it) => it.i === s.i) || removed.has(s.i) || !WIDGETS[s.i])
+      continue;
+    items.push({ i: s.i, x: s.x, y: s.y, w: s.w, h: s.h });
+  }
+  return { items, removed: [...removed] };
 }
 
 export function DashboardGrid({
@@ -245,7 +335,10 @@ export function DashboardGrid({
       : DEFAULT_COLS
   );
   const [layout, setLayout] = useState<LayoutItem[]>(() =>
-    mergeLayout(initial?.items ?? null)
+    mergeLayout(initial).items
+  );
+  const [removedTiles, setRemovedTiles] = useState<string[]>(
+    () => initial?.removed ?? []
   );
   const [editing, setEditing] = useState(false);
   // Container width is measured after mount — gate rendering on `mounted`.
@@ -262,7 +355,11 @@ export function DashboardGrid({
     [layout]
   );
 
-  function persist(nextCols: number, nextLayout: Layout) {
+  function persist(
+    nextCols: number,
+    nextLayout: Layout | LayoutItem[],
+    nextRemoved: string[] = removedTiles
+  ) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       fetch("/api/layout", {
@@ -271,9 +368,41 @@ export function DashboardGrid({
         body: JSON.stringify({
           cols: nextCols,
           items: nextLayout.map(({ i, x, y, w, h }) => ({ i, x, y, w, h })),
+          removed: nextRemoved,
         }),
       }).catch(() => {});
     }, 600);
+  }
+
+  /** Tiles sitting in the library — in the registry but not on the grid. */
+  const libraryTiles = Object.keys(WIDGETS).filter(
+    (k) => !layout.some((l) => l.i === k)
+  );
+
+  function removeTile(key: string) {
+    const nextLayout = layout.filter((l) => l.i !== key);
+    const nextRemoved = [...new Set([...removedTiles, key])];
+    setLayout(nextLayout);
+    setRemovedTiles(nextRemoved);
+    persist(cols, nextLayout, nextRemoved);
+  }
+
+  function addTile(key: string) {
+    const def = DEFAULT_LAYOUT.find((d) => d.i === key);
+    const bottom = layout.reduce((m, l) => Math.max(m, l.y + l.h), 0);
+    const spec = WIDGETS[key];
+    const item: LayoutItem = {
+      i: key,
+      x: 0,
+      y: bottom,
+      w: def?.w ?? Math.min(spec?.minW ?? 2, cols),
+      h: def?.h ?? spec?.minH ?? 3,
+    };
+    const nextLayout = [...layout, item];
+    const nextRemoved = removedTiles.filter((k) => k !== key);
+    setLayout(nextLayout);
+    setRemovedTiles(nextRemoved);
+    persist(cols, nextLayout, nextRemoved);
   }
 
   function changeCols(next: number) {
@@ -293,13 +422,27 @@ export function DashboardGrid({
     const fresh = DEFAULT_LAYOUT.map((l) => ({ ...l }));
     setCols(DEFAULT_COLS);
     setLayout(fresh);
-    persist(DEFAULT_COLS, fresh);
+    setRemovedTiles([]);
+    persist(DEFAULT_COLS, fresh, []);
   }
+
+  // Display-only mobile adaptation: below ~640px the configured multi-column
+  // arrangement is unreadable (~50px tiles). Render full-width tiles stacked
+  // in vertical order instead. This is purely presentational — editing and
+  // persistence are disabled at this width so the desktop layout is never
+  // overwritten by a phone-sized render.
+  const narrow = width > 0 && width < 640;
+  const displayLayout = useMemo(() => {
+    if (!narrow) return gridLayout;
+    return [...gridLayout]
+      .sort((a, b) => a.y - b.y || a.x - b.x)
+      .map((l) => ({ ...l, x: 0, w: 1 }));
+  }, [gridLayout, narrow]);
 
   return (
     <div>
       <div className="mb-3 flex h-8 items-center justify-end gap-2">
-        {editing ? (
+        {editing && !narrow ? (
           <>
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <Columns3 className="size-3.5" />
@@ -325,6 +468,26 @@ export function DashboardGrid({
                 <Plus />
               </Button>
             </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={libraryTiles.length === 0}
+                  />
+                }
+              >
+                <Plus /> Add tile
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {libraryTiles.map((k) => (
+                  <DropdownMenuItem key={k} onClick={() => addTile(k)}>
+                    {WIDGET_LABELS[k] ?? k}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Button size="sm" variant="outline" onClick={reset}>
               <RotateCcw /> Reset
             </Button>
@@ -349,24 +512,35 @@ export function DashboardGrid({
           <GridLayout
             className="layout"
             width={width}
-            layout={gridLayout}
+            layout={displayLayout}
             gridConfig={{
-              cols,
+              cols: narrow ? 1 : cols,
               rowHeight: ROW_HEIGHT,
               margin: [MARGIN, MARGIN],
             }}
             dragConfig={{
-              enabled: editing,
+              enabled: editing && !narrow,
               cancel: "input,textarea,select,a,button",
             }}
-            resizeConfig={{ enabled: editing }}
+            resizeConfig={{ enabled: editing && !narrow }}
             onLayoutChange={(l) => {
+              if (narrow) return; // display-only stacking — never persist
               setLayout([...l]);
               persist(cols, l);
             }}
           >
-            {gridLayout.map((l) => (
+            {displayLayout.map((l) => (
               <div key={l.i} className={cn(editing && "tile-editing")}>
+                {editing && !narrow && (
+                  <button
+                    type="button"
+                    onClick={() => removeTile(l.i)}
+                    aria-label={`Remove ${WIDGET_LABELS[l.i] ?? l.i} tile`}
+                    className="absolute right-1 top-1 z-20 flex size-5 items-center justify-center rounded-full border border-border bg-background/90 text-muted-foreground shadow-sm hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                  >
+                    <X className="size-3" />
+                  </button>
+                )}
                 {WIDGETS[l.i].render(data)}
               </div>
             ))}

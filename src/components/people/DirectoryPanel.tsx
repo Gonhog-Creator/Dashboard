@@ -140,7 +140,7 @@ export function DirectoryPanel({
         {importMsg && (
           <span className="text-xs text-muted-foreground">{importMsg}</span>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger
               render={
@@ -203,10 +203,12 @@ export function DirectoryPanel({
           ))}
         </div>
       ) : (
-        <div className="rounded-lg border border-border divide-y divide-border">
-          {people.map((p) => (
-            <PersonRow key={p.id} person={p} onClick={() => onSelect(p.id)} />
-          ))}
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <div className="divide-y divide-border min-w-max">
+            {people.map((p) => (
+              <PersonRow key={p.id} person={p} onClick={() => onSelect(p.id)} />
+            ))}
+          </div>
         </div>
       )}
 
@@ -258,9 +260,9 @@ function PersonTile({
         </div>
       </div>
       {person.location && (
-        <div className="flex items-center gap-1 text-xs text-muted-foreground">
-          <MapPin className="size-3" />
-          <span className="truncate">{person.location}</span>
+        <div className="flex w-full min-w-0 items-center gap-1 text-xs text-muted-foreground">
+          <MapPin className="size-3 shrink-0" />
+          <span className="min-w-0 truncate">{person.location}</span>
         </div>
       )}
       {person.tags.length > 0 && (

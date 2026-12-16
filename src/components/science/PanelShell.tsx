@@ -66,8 +66,7 @@ export function PanelShell({ image, imageAlt, onClose, children }: Props) {
       className="absolute inset-y-0 right-0 z-30 flex select-text flex-col border-l border-white/10"
       style={{
         width,
-        background: "rgba(10,14,22,0.94)",
-        backdropFilter: "blur(14px)",
+        background: "rgba(8, 14, 24, 0.96)",
         transform: shown ? "translateX(0)" : "translateX(40px)",
         opacity: shown ? 1 : 0,
         transition: dragging

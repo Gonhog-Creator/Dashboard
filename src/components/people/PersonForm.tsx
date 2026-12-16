@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -47,30 +47,35 @@ export function PersonForm({
   const [custom, setCustom] = useState<Field[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const formKey = `${open}:${person?.id ?? "new"}`;
+  const [prevKey, setPrevKey] = useState(formKey);
 
-  useEffect(() => {
-    if (!open) return;
-    setForm({
-      name: person?.name ?? "",
-      company: person?.company ?? "",
-      role: person?.role ?? "",
-      email: person?.email ?? "",
-      phone: person?.phone ?? "",
-      location: person?.location ?? "",
-      birthday: person?.birthday ?? "",
-      meetUrl: person?.meetUrl ?? "",
-      avatarUrl: person?.avatarUrl ?? "",
-      tags: person?.tags.join(", ") ?? "",
-      notes: person?.notes ?? "",
-    });
-    setCustom(
-      Object.entries(person?.customFields ?? {}).map(([key, value]) => ({
-        key,
-        value,
-      }))
-    );
-    setError(null);
-  }, [open, person]);
+  // (Re)initialize the form whenever the dialog opens or the target changes.
+  if (formKey !== prevKey) {
+    setPrevKey(formKey);
+    if (open) {
+      setForm({
+        name: person?.name ?? "",
+        company: person?.company ?? "",
+        role: person?.role ?? "",
+        email: person?.email ?? "",
+        phone: person?.phone ?? "",
+        location: person?.location ?? "",
+        birthday: person?.birthday ?? "",
+        meetUrl: person?.meetUrl ?? "",
+        avatarUrl: person?.avatarUrl ?? "",
+        tags: person?.tags.join(", ") ?? "",
+        notes: person?.notes ?? "",
+      });
+      setCustom(
+        Object.entries(person?.customFields ?? {}).map(([key, value]) => ({
+          key,
+          value,
+        }))
+      );
+      setError(null);
+    }
+  }
 
   function set(k: keyof typeof form) {
     return (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>

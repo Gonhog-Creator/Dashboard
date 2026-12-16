@@ -97,11 +97,13 @@ function ItemChip({ item, th }: { item: VillageItem; th?: number }) {
   // Obstacles/decorations have no levels — show amount owned instead of "0".
   const hasLevels =
     item.maxLevel != null || item.levels.some((l) => l > 0);
+  const lo = Math.min(...item.levels);
+  const hi = Math.max(...item.levels);
   const lvlText = !hasLevels
     ? `×${item.count}`
-    : item.count > 1
-      ? `${Math.min(...item.levels)}–${Math.max(...item.levels)}`
-      : `${item.levels[0] ?? "?"}`;
+    : lo === hi
+      ? `${hi}`
+      : `${lo}–${hi}`;
   return (
     <div
       className={`flex w-20 flex-col items-center gap-1 rounded-md border p-2 ${
@@ -111,9 +113,11 @@ function ItemChip({ item, th }: { item: VillageItem; th?: number }) {
             ? "border-[#c08552]/60"
             : "border-border"
       }`}
-      title={`${item.name} ×${item.count} — levels ${item.levels.join(", ")}${
-        item.maxLevel ? ` (max ${item.maxLevel})` : ""
-      }${item.upgrading.length ? " — upgrading" : ""}`}
+      title={`${item.name} ×${item.count} — ${
+        lo === hi ? `level ${hi}` : `levels ${item.levels.join(", ")}`
+      }${item.maxLevel ? ` (max ${item.maxLevel})` : ""}${
+        item.upgrading.length ? " — upgrading" : ""
+      }`}
     >
       <div className="relative">
         <ItemIcon src={item.icon} name={item.name} />
@@ -288,7 +292,7 @@ export function VillageCategories({ refreshKey }: { refreshKey: number }) {
           )}
           <div className="flex flex-wrap gap-1.5">
             {c.items.map((it) => (
-              <ItemChip key={it.dataId} item={it} th={v.townHall} />
+              <ItemChip key={`${it.dataId}:${it.levels[0]}`} item={it} th={v.townHall} />
             ))}
           </div>
         </Widget>
@@ -298,7 +302,7 @@ export function VillageCategories({ refreshKey }: { refreshKey: number }) {
         <Widget title="Obstacles" className="lg:col-span-2 xl:col-span-3">
           <div className="flex flex-wrap gap-1.5">
             {v.obstacles.map((it) => (
-              <ItemChip key={it.dataId} item={it} />
+              <ItemChip key={`${it.dataId}:${it.levels[0]}`} item={it} />
             ))}
           </div>
         </Widget>
@@ -308,7 +312,7 @@ export function VillageCategories({ refreshKey }: { refreshKey: number }) {
         <Widget title="Decorations" className="lg:col-span-2 xl:col-span-3">
           <div className="flex flex-wrap gap-1.5">
             {v.decos.map((it) => (
-              <ItemChip key={it.dataId} item={it} />
+              <ItemChip key={`${it.dataId}:${it.levels[0]}`} item={it} />
             ))}
           </div>
         </Widget>

@@ -32,6 +32,7 @@ import {
   fmtAxis,
   type Range,
 } from "./chart-utils";
+import { useFinanceSettings, floorCutoff } from "./finance-settings";
 
 interface Holding {
   id: string;
@@ -102,13 +103,43 @@ function Change({ value, pct }: { value: number | null; pct?: number | null }) {
 function StackedChart({
   accounts,
   range,
+  startDate,
 }: {
   accounts: Account[];
   range: Range;
+  startDate: string | null;
 }) {
-  const cutoff = cutoffFor(range);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+
+  // Hard start date acts as a floor on top of the range picker's cutoff.
+  let cutoff = cutoffFor(range);
+  if (startDate && (!cutoff || startDate > cutoff)) cutoff = startDate;
+
+  // Prune hidden ids that no longer exist, then compute what's shown.
+  const ids = accounts.map((a) => a.id);
+  const activeHidden = new Set(ids.filter((id) => hidden.has(id)));
+  let shown = accounts.filter((a) => !activeHidden.has(a.id));
+  if (shown.length === 0) shown = accounts;
+
+  function toggleSeries(id: string) {
+    const next = new Set(activeHidden);
+    if (activeHidden.size === 0) {
+      // Everything visible → solo the clicked series.
+      for (const x of ids) if (x !== id) next.add(x);
+    } else if (activeHidden.has(id)) {
+      // Hidden series clicked → add it back.
+      next.delete(id);
+    } else if (ids.length - activeHidden.size === 1) {
+      // It's the only visible one — turning it off restores everything.
+      next.clear();
+    } else {
+      next.add(id);
+    }
+    setHidden(next);
+  }
+
   const merged = new Map<string, Record<string, number | string>>();
-  accounts.forEach((a, i) => {
+  shown.forEach((a) => {
     for (const p of a.series) {
       if (cutoff && p.date < cutoff) continue;
       const row = merged.get(p.date) ?? { date: p.date };
@@ -121,7 +152,7 @@ function StackedChart({
   );
   // Fidelity-style tight domain on the stack total.
   const totals = data.map((row) =>
-    accounts.reduce((s, a) => s + (Number(row[a.name]) || 0), 0)
+    shown.reduce((s, a) => s + (Number(row[a.name]) || 0), 0)
   );
   const lo = Math.min(...totals);
   const hi = Math.max(...totals);
@@ -157,14 +188,14 @@ function StackedChart({
               contentStyle={tooltipStyle}
               formatter={(v, name) => [fmtMoney(Number(v)), name]}
             />
-            {accounts.map((a, i) => (
+            {shown.map((a) => (
               <Area
                 key={a.id}
                 type="monotone"
                 dataKey={a.name}
                 stackId="1"
-                stroke={PALETTE[i % PALETTE.length]}
-                fill={PALETTE[i % PALETTE.length]}
+                stroke={PALETTE[ids.indexOf(a.id) % PALETTE.length]}
+                fill={PALETTE[ids.indexOf(a.id) % PALETTE.length]}
                 fillOpacity={0.55}
               />
             ))}
@@ -173,15 +204,27 @@ function StackedChart({
         </ResponsiveContainer>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-        {accounts.map((a, i) => (
-          <div key={a.id} className="flex items-center gap-1.5 text-xs">
-            <span
-              className="inline-block size-2.5 shrink-0 rounded-sm"
-              style={{ backgroundColor: PALETTE[i % PALETTE.length] }}
-            />
-            <span className="text-muted-foreground">{a.name}</span>
-          </div>
-        ))}
+        {accounts.map((a, i) => {
+          const off = activeHidden.has(a.id);
+          return (
+            <button
+              key={a.id}
+              onClick={() => toggleSeries(a.id)}
+              title={off ? `Show ${a.name}` : `Solo or hide ${a.name}`}
+              className={`flex cursor-pointer items-center gap-1.5 text-xs transition-opacity hover:opacity-70 ${
+                off ? "opacity-40" : ""
+              }`}
+            >
+              <span
+                className="inline-block size-2.5 shrink-0 rounded-full"
+                style={{ backgroundColor: PALETTE[i % PALETTE.length] }}
+              />
+              <span className={off ? "text-muted-foreground line-through" : "text-muted-foreground"}>
+                {a.name}
+              </span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -190,13 +233,15 @@ function StackedChart({
 function ValueChart({
   data,
   range,
+  startDate,
   color = "#22c55e",
 }: {
   data: { date: string; value: number }[];
   range: Range;
+  startDate: string | null;
   color?: string;
 }) {
-  const cutoff = cutoffFor(range);
+  const cutoff = floorCutoff(cutoffFor(range), startDate);
   const filtered = cutoff ? data.filter((p) => p.date >= cutoff) : data;
   const vals = filtered.map((p) => p.value);
   const lo = Math.min(...vals);
@@ -236,14 +281,19 @@ function ValueChart({
 }
 
 function PositionChart({ symbol, crypto }: { symbol: string; crypto: boolean }) {
-  const [series, setSeries] = useState<{ date: string; price: number }[] | null>(null);
+  const reqKey = `${symbol}:${crypto ? 1 : 0}`;
+  const [fetched, setFetched] = useState<{
+    key: string;
+    series: { date: string; price: number }[];
+  } | null>(null);
   useEffect(() => {
-    setSeries(null);
     fetch(`/api/finance/analytics?view=position&symbol=${encodeURIComponent(symbol)}&crypto=${crypto ? 1 : 0}`)
       .then((r) => r.json())
-      .then((d) => setSeries(d.series ?? []))
-      .catch(() => setSeries([]));
-  }, [symbol, crypto]);
+      .then((d) => setFetched({ key: reqKey, series: d.series ?? [] }))
+      .catch(() => setFetched({ key: reqKey, series: [] }));
+  }, [symbol, crypto, reqKey]);
+
+  const series = fetched?.key === reqKey ? fetched.series : null;
 
   if (!series) return <Skeleton className="h-48 w-full" />;
   if (series.length < 2)
@@ -359,6 +409,7 @@ export function InvestmentsPanel({ refreshKey }: { refreshKey: number }) {
   const [position, setPosition] = useState<Holding | null>(null);
   const [growthRange, setGrowthRange] = useState<Range>("ALL");
   const [acctRange, setAcctRange] = useState<Range>("ALL");
+  const { startDate } = useFinanceSettings();
 
   useEffect(() => {
     fetch("/api/finance/analytics?view=investments")
@@ -399,7 +450,7 @@ export function InvestmentsPanel({ refreshKey }: { refreshKey: number }) {
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <Card>
             <CardContent className="py-4">
               <p className="text-xs text-muted-foreground">Balance</p>
@@ -432,7 +483,7 @@ export function InvestmentsPanel({ refreshKey }: { refreshKey: number }) {
             <RangePicker value={acctRange} onChange={setAcctRange} />
           </CardHeader>
           <CardContent className="h-72">
-            <ValueChart data={selected.series} range={acctRange} />
+            <ValueChart data={selected.series} range={acctRange} startDate={startDate} />
           </CardContent>
         </Card>
 
@@ -477,7 +528,7 @@ export function InvestmentsPanel({ refreshKey }: { refreshKey: number }) {
     .map((a, i) => ({ name: a.name, value: a.balance, color: PALETTE[i % PALETTE.length] }));
 
   return (
-    <div className="grid gap-4 md:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
       <Card>
         <CardContent className="py-4">
           <p className="text-xs text-muted-foreground">Total portfolio value</p>
@@ -510,10 +561,21 @@ export function InvestmentsPanel({ refreshKey }: { refreshKey: number }) {
       <Card className="md:col-span-2">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <CardTitle className="text-sm text-muted-foreground">Portfolio value</CardTitle>
-          <RangePicker value={growthRange} onChange={setGrowthRange} />
+          <div className="flex items-center gap-2">
+            {startDate && (
+              <span className="text-[11px] text-muted-foreground">
+                since {startDate}
+              </span>
+            )}
+            <RangePicker value={growthRange} onChange={setGrowthRange} />
+          </div>
         </CardHeader>
         <CardContent className="h-72">
-          <StackedChart accounts={data.accounts} range={growthRange} />
+          <StackedChart
+            accounts={data.accounts}
+            range={growthRange}
+            startDate={startDate}
+          />
         </CardContent>
       </Card>
 

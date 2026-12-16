@@ -18,3 +18,15 @@ export async function POST() {
   const message = await detectRecurring();
   return Response.json({ ok: true, message });
 }
+
+/** DELETE — dismiss a stream (kept as a tombstone so re-detection skips it). */
+export async function DELETE(req: Request) {
+  await ensureWal();
+  const id = new URL(req.url).searchParams.get("id");
+  if (!id) return Response.json({ error: "missing id" }, { status: 400 });
+  await prisma.finRecurringStream.update({
+    where: { id },
+    data: { isActive: false },
+  });
+  return Response.json({ ok: true });
+}

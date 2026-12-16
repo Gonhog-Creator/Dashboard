@@ -396,7 +396,7 @@ export function GlobalPanel({ refreshKey }: { refreshKey: number }) {
   const [sub, setSub] = useState("local");
   const [charts, setCharts] = useState<CsChart[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [doneKey, setDoneKey] = useState("");
   const [retry, setRetry] = useState(0);
 
   const g = GROUPS.find((x) => x.id === group) ?? GROUPS[0];
@@ -404,11 +404,12 @@ export function GlobalPanel({ refreshKey }: { refreshKey: number }) {
     g.subs.find((s) => s.id === sub)?.path ?? g.subs[0].path;
 
   const isLocal = subPath === "__local__";
+  const reqKey = `${subPath}:${refreshKey}:${retry}`;
+  const loading = doneKey !== reqKey;
+  const shownError = loading ? null : error;
 
   useEffect(() => {
     let dead = false;
-    setLoading(true);
-    setError(null);
     const url = isLocal
       ? "/api/coc/global?location=32000000"
       : `/api/coc/clashspot?path=${encodeURIComponent(subPath)}`;
@@ -416,8 +417,10 @@ export function GlobalPanel({ refreshKey }: { refreshKey: number }) {
       .then(async (r) => {
         const j = await r.json();
         if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
-        if (!dead)
+        if (!dead) {
           setCharts(isLocal ? apiToCharts(j as LocalStats) : (j.charts ?? []));
+          setError(null);
+        }
       })
       .catch((e) => {
         if (!dead) {
@@ -426,12 +429,12 @@ export function GlobalPanel({ refreshKey }: { refreshKey: number }) {
         }
       })
       .finally(() => {
-        if (!dead) setLoading(false);
+        if (!dead) setDoneKey(reqKey);
       });
     return () => {
       dead = true;
     };
-  }, [subPath, refreshKey, retry]);
+  }, [reqKey, subPath, isLocal]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -500,7 +503,7 @@ export function GlobalPanel({ refreshKey }: { refreshKey: number }) {
           {isLocal ? "Loading stats…" : "Loading charts from ClashSpot…"}
         </p>
       )}
-      {error && !loading && (
+      {shownError && (
         <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <p className="text-muted-foreground">
             {isLocal

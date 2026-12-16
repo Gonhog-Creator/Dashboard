@@ -224,29 +224,45 @@ export function MemberDetail({
   isMe: boolean;
   onClose: () => void;
 }) {
-  const [detail, setDetail] = useState<MemberDetailData | null>(null);
-  const [history, setHistory] = useState<HistoryPoint[] | null>(null);
-  const [log, setLog] = useState<ProgressEvent[] | null>(null);
+  const [state, setState] = useState<{
+    key: string | null;
+    detail: MemberDetailData | null;
+    history: HistoryPoint[] | null;
+    log: ProgressEvent[] | null;
+  }>({ key: null, detail: null, history: null, log: null });
 
   useEffect(() => {
     if (!tag) return;
-    setDetail(null);
-    setHistory(null);
-    setLog(null);
     const q = encodeURIComponent(tag);
     fetch(`/api/coc/members?tag=${q}&detail=1`)
       .then((r) => r.json())
-      .then(setDetail)
-      .catch(() => setDetail(null));
+      .then((d) =>
+        setState((s) => (s.key === tag ? { ...s, detail: d } : s))
+      )
+      .catch(() =>
+        setState((s) => (s.key === tag ? { ...s, detail: null } : s))
+      );
     fetch(`/api/coc/members?tag=${q}&days=90`)
       .then((r) => r.json())
-      .then(setHistory)
-      .catch(() => setHistory([]));
+      .then((h) =>
+        setState((s) => (s.key === tag ? { ...s, history: h } : s))
+      )
+      .catch(() =>
+        setState((s) => (s.key === tag ? { ...s, history: [] } : s))
+      );
     fetch(`/api/coc/members?tag=${q}&log=1`)
       .then((r) => r.json())
-      .then(setLog)
-      .catch(() => setLog([]));
+      .then((l) => setState((s) => (s.key === tag ? { ...s, log: l } : s)))
+      .catch(() =>
+        setState((s) => (s.key === tag ? { ...s, log: [] } : s))
+      );
   }, [tag]);
+
+  // Only trust state fetched for the tag currently shown.
+  const cur = state.key === tag ? state : null;
+  const detail = cur?.detail ?? null;
+  const history = cur?.history ?? null;
+  const log = cur?.log ?? null;
 
   const live = detail?.live ?? null;
   const battles = detail?.battles ?? [];

@@ -154,7 +154,7 @@ export function ConnectionsPanel({ onChanged }: { onChanged: () => void }) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {/* Plaid connections */}
       <Card>
         <CardHeader className="pb-2">

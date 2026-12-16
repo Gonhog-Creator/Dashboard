@@ -13,8 +13,8 @@ export default async function SettingsPage() {
   const settings = await getAllSettings();
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="text-xl font-semibold">Settings</h1>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <h1 className="aether-page-title">Settings</h1>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Widget title="Configuration">
           <SettingsForm initial={settings} authEnabled={authEnabled} />
         </Widget>

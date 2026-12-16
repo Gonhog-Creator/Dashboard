@@ -545,3 +545,49 @@ model PersonTask {
 
   @@unique([personId, taskId])
 }
+
+/** One row per calendar day of Garmin wellness metrics. Upserted by the garmin-sync job. */
+model FitnessDay {
+  id                String   @id @default(cuid())
+  date              String   @unique // YYYY-MM-DD in user's local/Garmin tz
+  restingHr         Int?
+  minHr             Int?
+  maxHr             Int?
+  stressAvg         Int?
+  stressMax         Int?
+  bodyBatteryHigh   Int?
+  bodyBatteryLow    Int?
+  sleepScore        Int?
+  sleepSeconds      Int?
+  deepSleepSeconds  Int?
+  lightSleepSeconds Int?
+  remSleepSeconds   Int?
+  awakeSleepSeconds Int?
+  sleepStart        String? // ISO local timestamps as reported by Garmin
+  sleepEnd          String?
+  steps             Int?
+  calories          Float?
+  intensityMinutes  Int?
+  syncedAt          DateTime @default(now())
+
+  @@index([date])
+}
+
+/** Recorded activity (run/ride/etc) from Garmin Connect. */
+model FitnessActivity {
+  id          String   @id @default(cuid())
+  garminId    String   @unique
+  name        String
+  type        String
+  startTime   String? // local time string from Garmin
+  durationSec Float?
+  distanceM   Float?
+  avgHr       Int?
+  maxHr       Int?
+  calories    Float?
+  elevationM  Float?
+  avgSpeed    Float?
+  syncedAt    DateTime @default(now())
+
+  @@index([startTime])
+}

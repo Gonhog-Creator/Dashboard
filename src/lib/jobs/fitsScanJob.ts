@@ -2,7 +2,7 @@ import { prisma } from "@/lib/db";
 import { scanFitsLibrary } from "@/lib/astro/fits";
 import { getFitsScanPath } from "@/lib/settings";
 import { bustNeedsUpdate } from "@/lib/astro/needsUpdate";
-import { registerJob } from "./scheduler";
+import { registerJob, DegradedError } from "./scheduler";
 
 export async function runFitsScan(): Promise<string> {
   const root = await getFitsScanPath();
@@ -14,7 +14,9 @@ export async function runFitsScan(): Promise<string> {
   // unreachable — never wipe existing data on an empty result.
   if (result.fileCount === 0) {
     const detail = result.errors.length ? ` — ${result.errors[0]}` : "";
-    return `found 0 light frames under ${root}; kept existing data${detail}`;
+    throw new DegradedError(
+      `found 0 light frames under ${root}; kept existing data${detail}`
+    );
   }
 
   // Persist results into AstroTarget + AstroSession

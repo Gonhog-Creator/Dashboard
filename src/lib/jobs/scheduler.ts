@@ -3,6 +3,27 @@ import { prisma, ensureWal } from "@/lib/db";
 
 export type JobHandler = () => Promise<string>;
 
+/**
+ * Throw from a handler when the run produced output but something was
+ * partially wrong (e.g. some Plaid items failed, scan found nothing because
+ * a drive was unreachable). Recorded as status "degraded" — visible in
+ * health checks without being a hard error.
+ */
+export class DegradedError extends Error {}
+
+/** Flatten an error's cause chain into one message — "fetch failed" alone is useless. */
+function describeError(e: unknown): string {
+  const parts: string[] = [];
+  let cur: unknown = e;
+  const seen = new Set<unknown>();
+  while (cur instanceof Error && !seen.has(cur)) {
+    seen.add(cur);
+    parts.push(cur.message);
+    cur = cur.cause;
+  }
+  return parts.length ? parts.join(" — caused by: ") : String(e);
+}
+
 interface JobDef {
   key: string;
   name: string;
@@ -62,18 +83,19 @@ async function executeJob(
     ]);
     return { ok: true, message };
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e);
+    const message = describeError(e);
+    const status = e instanceof DegradedError ? "degraded" : "error";
     await prisma.$transaction([
       prisma.jobRun.update({
         where: { id: run.id },
-        data: { status: "error", message, finishedAt: new Date() },
+        data: { status, message, finishedAt: new Date() },
       }),
       prisma.job.update({
         where: { id: job.id },
-        data: { lastRunAt: new Date(), lastStatus: "error", lastMessage: message },
+        data: { lastRunAt: new Date(), lastStatus: status, lastMessage: message },
       }),
     ]);
-    return { ok: false, message };
+    return { ok: status === "degraded", message };
   }
 }
 

@@ -10,12 +10,12 @@ import { getFitsScanPath } from "@/lib/settings";
 // on disk so sharp doesn't re-decode multi-MB finals on every browser miss.
 const THUMB_DIR = path.join(os.tmpdir(), "dashboard-thumbs");
 
-function thumbPath(abs: string, w: number, mtimeMs: number, size: number) {
+function thumbPath(abs: string, w: number, mtimeMs: number, size: number, format: string) {
   const key = crypto
     .createHash("sha1")
-    .update(`${abs}|${w}|${mtimeMs}|${size}`)
+    .update(`${abs}|${w}|${mtimeMs}|${size}|${format}`)
     .digest("hex");
-  return path.join(THUMB_DIR, `${key}.jpg`);
+  return path.join(THUMB_DIR, `${key}.${format}`);
 }
 
 const MIME: Record<string, string> = {
@@ -24,6 +24,7 @@ const MIME: Record<string, string> = {
   ".png": "image/png",
   ".webp": "image/webp",
   ".gif": "image/gif",
+  ".svg": "image/svg+xml",
 };
 
 /** GET /api/astro/image?path=<path relative to FITS scan root> */
@@ -50,15 +51,19 @@ export async function GET(req: NextRequest) {
     Math.max(0, parseInt(req.nextUrl.searchParams.get("w") ?? "0", 10) || 0)
   );
 
+  const requestedFormat = req.nextUrl.searchParams.get("format");
+  const outputFormat = requestedFormat === "png" ? "png" : "jpeg";
+  const outputMime = outputFormat === "png" ? "image/png" : "image/jpeg";
+
   try {
-    if (w > 0) {
+    if (w > 0 || requestedFormat === "png") {
       const stat = await fs.stat(abs);
-      const cachedPath = thumbPath(abs, w, stat.mtimeMs, stat.size);
+      const cachedPath = thumbPath(abs, w, stat.mtimeMs, stat.size, outputFormat);
       try {
         const hit = await fs.readFile(cachedPath);
         return new Response(new Uint8Array(hit), {
           headers: {
-            "Content-Type": "image/jpeg",
+            "Content-Type": outputMime,
             "Cache-Control": "private, max-age=86400",
           },
         });
@@ -66,16 +71,17 @@ export async function GET(req: NextRequest) {
         // cache miss — generate below
       }
       const buf = await fs.readFile(abs);
-      const thumb = await sharp(buf)
-        .rotate() // honor EXIF orientation
-        .resize({ width: w, withoutEnlargement: true })
-        .jpeg({ quality: 78 })
-        .toBuffer();
+      let pipeline = sharp(buf, { density: 144 }).rotate(); // honor EXIF orientation
+      if (w > 0) pipeline = pipeline.resize({ width: w, withoutEnlargement: true });
+      const thumb = await (outputFormat === "png"
+        ? pipeline.png()
+        : pipeline.jpeg({ quality: 78 })
+      ).toBuffer();
       await fs.mkdir(THUMB_DIR, { recursive: true });
       await fs.writeFile(cachedPath, thumb).catch(() => {});
       return new Response(new Uint8Array(thumb), {
         headers: {
-          "Content-Type": "image/jpeg",
+          "Content-Type": outputMime,
           "Cache-Control": "private, max-age=86400",
         },
       });

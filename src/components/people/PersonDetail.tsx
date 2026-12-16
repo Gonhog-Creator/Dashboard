@@ -69,20 +69,31 @@ export function PersonDetail({
   onChanged: () => void;
   onOpenPerson: (id: string) => void;
 }) {
-  const [person, setPerson] = useState<PersonDetailData | null>(null);
+  const [personState, setPersonState] = useState<{
+    id: string | null;
+    data: PersonDetailData | null;
+  }>({ id: null, data: null });
   const [editing, setEditing] = useState(false);
   const [allPeople, setAllPeople] = useState<PersonListItem[]>([]);
 
   const load = useCallback(async () => {
     if (!personId) return;
     const res = await fetch(`/api/people/${personId}`);
-    if (res.ok) setPerson(await res.json());
+    if (res.ok)
+      setPersonState({ id: personId, data: await res.json() });
   }, [personId]);
 
   useEffect(() => {
-    setPerson(null);
-    load();
-  }, [load]);
+    if (!personId) return;
+    fetch(`/api/people/${personId}`)
+      .then(async (r) => {
+        if (r.ok) setPersonState({ id: personId, data: await r.json() });
+      })
+      .catch(() => {});
+  }, [personId]);
+
+  // Only show detail fetched for the person currently open.
+  const person = personState.id === personId ? personState.data : null;
 
   useEffect(() => {
     if (!personId) return;
@@ -378,10 +389,7 @@ function Links({
   const debounce = useRef<ReturnType<typeof setTimeout>>(null);
 
   useEffect(() => {
-    if (!driveQ.trim()) {
-      setResults([]);
-      return;
-    }
+    if (!driveQ.trim()) return;
     if (debounce.current) clearTimeout(debounce.current);
     debounce.current = setTimeout(async () => {
       setSearching(true);
@@ -485,7 +493,7 @@ function Links({
       />
       {searching && <p className="text-xs text-muted-foreground">Searching…</p>}
       {driveErr && <p className="text-xs text-destructive">{driveErr}</p>}
-      {results.length > 0 && (
+      {driveQ.trim() && results.length > 0 && (
         <ul className="mb-2 max-h-36 overflow-y-auto rounded-md border border-border">
           {results.map((f) => (
             <li key={f.id}>
@@ -543,12 +551,14 @@ function Tasks({
   }, [person.id]);
 
   useEffect(() => {
-    load();
+    fetch(`/api/people/${person.id}/tasks`)
+      .then(async (r) => setTasks(r.ok ? await r.json() : []))
+      .catch(() => setTasks([]));
     fetch("/api/tasks")
       .then((r) => (r.ok ? r.json() : []))
       .then((all: TodoTask[]) => setTodoTasks(all.filter((t) => !t.done)))
       .catch(() => setTodoTasks([]));
-  }, [load]);
+  }, [person.id]);
 
   async function createAndLink() {
     const title = newTitle.trim() || `Meet with ${person.name}`;

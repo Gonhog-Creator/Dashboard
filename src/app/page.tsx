@@ -22,7 +22,7 @@ const LAYOUT_KEY = "dashboard.layout.v2";
 /** Fetch every widget's data in parallel; failures degrade to client fetch. */
 async function loadDashboardData(): Promise<DashboardData> {
   const { start, end } = calendarRange(2);
-  const [tonight, agenda, tasks, targets, report, needsUpdate, system, links, finance, coc] =
+  const [tonight, agenda, tasks, targets, report, needsUpdate, system, links, finance, coc, fitnessDays] =
     await Promise.all([
       getTonight().catch(() => null),
       fetchMergedEvents(start, end).catch(() => null),
@@ -39,8 +39,34 @@ async function loadDashboardData(): Promise<DashboardData> {
       getSetting(SETTING_KEYS.quickLinks).then(parseLinks).catch(() => null),
       getFinanceOverview().catch(() => null),
       getWidgetData().catch(() => null),
+      prisma.fitnessDay
+        .findMany({
+          orderBy: { date: "desc" },
+          take: 7,
+          select: {
+            date: true,
+            restingHr: true,
+            bodyBatteryHigh: true,
+            sleepSeconds: true,
+            sleepScore: true,
+            steps: true,
+            stressAvg: true,
+          },
+        })
+        .catch(() => null),
     ]);
-  return { tonight, agenda, tasks, targets, report, needsUpdate, system, links, finance, coc };
+
+  const fitness = fitnessDays
+    ? {
+        latest: fitnessDays[0] ?? null,
+        week: fitnessDays
+          .slice()
+          .reverse()
+          .map((d) => ({ date: d.date, restingHr: d.restingHr, steps: d.steps })),
+      }
+    : null;
+
+  return { tonight, agenda, tasks, targets, report, needsUpdate, system, links, finance, coc, fitness };
 }
 
 export default async function Home() {

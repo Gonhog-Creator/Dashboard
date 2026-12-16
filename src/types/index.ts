@@ -70,6 +70,54 @@ export interface FitsScanResult {
   errors: string[];
 }
 
+/** One sky pointing in a mosaic project, aggregated across filters. */
+export interface MosaicProjectPanel {
+  key: string;
+  label: string;
+  row: number | null;
+  col: number | null;
+  centerRaDeg: number | null;
+  centerDecDeg: number | null;
+  frames: number;
+  seconds: number;
+  filters: { filter: string; frames: number; seconds: number }[];
+  jobs: string[];
+}
+
+export interface MosaicProjectMap {
+  label: string;
+  path: string; // image path relative to the FITS scan root
+  kind: "framing" | "panel-depth";
+  filter: string | null;
+}
+
+/** A mosaic project discovered either from AstroHog output or a raw mosaic folder. */
+export interface MosaicProject {
+  id: string;
+  name: string;
+  path: string; // project directory relative to the FITS scan root
+  source: "astrohog" | "raw";
+  scannedAt: string;
+  totalFrames: number;
+  totalSeconds: number;
+  totalBytes: number;
+  lastImagedAt: string | null;
+  panels: MosaicProjectPanel[];
+  imagedPanels: number;
+  missingPanels: number;
+  gridRows: number;
+  gridCols: number;
+  maps: MosaicProjectMap[];
+  warnings: string[];
+}
+
+export interface MosaicScanResult {
+  scannedAt: string;
+  root: string;
+  projects: MosaicProject[];
+  errors: string[];
+}
+
 export interface FilterDateBreakdown {
   date: string; // YYYY-MM-DD
   frames: number;

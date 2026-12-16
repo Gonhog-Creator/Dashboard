@@ -13,7 +13,7 @@ export default async function TasksPage() {
 
   return (
     <div className="flex flex-col gap-4 max-w-3xl">
-      <h1 className="text-xl font-semibold">Tasks</h1>
+      <h1 className="aether-page-title">Tasks</h1>
       <Widget title="Open">
         <TaskList filter="done=false" emptyText="All clear." initialTasks={open} />
       </Widget>

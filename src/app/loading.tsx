@@ -6,7 +6,7 @@ export default function Loading() {
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={i}
-            className="h-40 animate-pulse rounded-xl border border-border bg-card"
+            className="aether-panel h-40 animate-pulse rounded-xl border border-border"
           />
         ))}
       </div>

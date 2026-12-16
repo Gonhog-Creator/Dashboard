@@ -7,6 +7,7 @@ import {
   Bar,
   BarChart,
   Brush,
+  CartesianGrid,
   Cell,
   Pie,
   PieChart,
@@ -20,11 +21,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { fmtMoney, fmtMoneyCompact } from "@/lib/finance/format";
 import {
+  AreaGradient,
   RangePicker,
+  chartAxis,
+  chartGrid,
+  chartTooltipStyle,
   cutoffFor,
   fmtAxis,
   type Range,
 } from "./chart-utils";
+import { useFinanceSettings, floorCutoff } from "./finance-settings";
 
 interface Overview {
   netWorth: number;
@@ -46,13 +52,6 @@ interface Overview {
   accountCount: number;
 }
 
-const tooltipStyle = {
-  backgroundColor: "var(--card)",
-  border: "1px solid var(--border)",
-  borderRadius: "8px",
-  fontSize: 12,
-};
-
 export function OverviewPanel({
   refreshKey,
   onNavigate,
@@ -63,6 +62,7 @@ export function OverviewPanel({
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [nwRange, setNwRange] = useState<Range>("ALL");
+  const { startDate } = useFinanceSettings();
 
   useEffect(() => {
     fetch("/api/finance/overview")
@@ -94,7 +94,7 @@ export function OverviewPanel({
       : null;
 
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       {/* Stat cards */}
       <StatCard
         label="Net worth"
@@ -156,18 +156,20 @@ export function OverviewPanel({
         </CardHeader>
         <CardContent className="h-56">
           {(() => {
-            const cutoff = cutoffFor(nwRange);
+            const cutoff = floorCutoff(cutoffFor(nwRange), startDate);
             const nw = cutoff
               ? data.netWorthSeries.filter((p) => p.date >= cutoff)
               : data.netWorthSeries;
             return nw.length > 1 ? (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={nw}>
-                <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" tickFormatter={fmtAxis} minTickGap={40} />
-                <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" tickFormatter={(v) => fmtMoneyCompact(v)} width={70} />
-                <Tooltip contentStyle={tooltipStyle} formatter={(v) => fmtMoney(Number(v))} />
-                <Area type="monotone" dataKey="value" stroke="var(--primary)" fill="color-mix(in oklab, var(--primary) 15%, transparent)" />
-                <Brush dataKey="date" height={22} stroke="var(--primary)" travellerWidth={8} />
+                <AreaGradient id="nw-area" />
+                <CartesianGrid stroke={chartGrid.stroke} vertical={chartGrid.vertical} />
+                <XAxis dataKey="date" tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={fmtAxis} minTickGap={40} />
+                <YAxis tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={(v) => fmtMoneyCompact(v)} width={70} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => fmtMoney(Number(v))} />
+                <Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} fill="url(#nw-area)" />
+                <Brush dataKey="date" height={22} stroke="var(--primary)" travellerWidth={8} fill="rgba(3,5,8,.2)" />
               </AreaChart>
             </ResponsiveContainer>
             ) : (
@@ -190,11 +192,12 @@ export function OverviewPanel({
                 { name: "This month", spend: data.monthSpend, income: data.monthIncome },
               ]}
             >
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" />
-              <YAxis tick={{ fontSize: 11 }} stroke="var(--muted-foreground)" tickFormatter={(v) => fmtMoneyCompact(v)} width={70} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(v) => fmtMoney(Number(v))} />
-              <Bar dataKey="income" fill="#22c55e" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="spend" fill="#f43f5e" radius={[4, 4, 0, 0]} />
+              <XAxis dataKey="name" tick={chartAxis.tick} stroke={chartAxis.stroke} />
+              <YAxis tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={(v) => fmtMoneyCompact(v)} width={70} />
+              <CartesianGrid stroke={chartGrid.stroke} vertical={chartGrid.vertical} />
+              <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => fmtMoney(Number(v))} />
+              <Bar dataKey="income" fill="var(--chart-3)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="spend" fill="var(--destructive)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </CardContent>
@@ -223,7 +226,7 @@ export function OverviewPanel({
                       <Cell key={c.name} fill={c.color} />
                     ))}
                   </Pie>
-                  <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [fmtMoney(Number(v)), name]} />
+                  <Tooltip contentStyle={chartTooltipStyle} formatter={(v, name) => [fmtMoney(Number(v)), name]} />
                 </PieChart>
               </ResponsiveContainer>
               <div className="min-w-0 flex-1 space-y-1 overflow-y-auto max-h-full">
@@ -291,7 +294,7 @@ function StatCard({
           <p className="text-xs text-muted-foreground">{label}</p>
           {icon}
         </div>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
+        <p className="mt-1 aether-metric">{value}</p>
         {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
       </CardContent>
     </Card>

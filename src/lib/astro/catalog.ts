@@ -201,6 +201,8 @@ export const CATALOG: CatalogTarget[] = [
   { name: "IC 4592", aliases: ["Blue Horsehead Nebula"], ra: 16.2, dec: -19.45, type: "nebula", mag: null },
   { name: "IC 1318", aliases: ["Gamma Cygni Nebula"], ra: 20.36, dec: 40.2, type: "nebula", mag: null },
   { name: "SH2-114", aliases: ["Flying Dragon Nebula"], ra: 21.65, dec: 47.5, type: "nebula", mag: null },
+  { name: "Sh2-240", aliases: ["Spaghetti Nebula", "Simeis 147"], ra: 5.65, dec: 28.05, type: "snr", mag: null },
+  { name: "IC 417", aliases: ["Spider Nebula"], ra: 5.472, dec: 34.4, type: "nebula", mag: null },
   { name: "NGC 1316", aliases: ["Fornax A"], ra: 3.38, dec: -37.2, type: "galaxy", mag: 8.9 },
   { name: "NGC 6910", aliases: ["Rocking Horse Cluster"], ra: 20.38, dec: 40.77, type: "open", mag: 7.4 },
   { name: "NGC 1893", aliases: ["Tadpole Cluster"], ra: 5.37, dec: 33.4, type: "open", mag: 7.5 },
