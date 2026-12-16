@@ -8,6 +8,13 @@ export async function register() {
       console.error("[jobs] scheduler failed to start — continuing without jobs", e);
     }
 
+    try {
+      const { startBot } = await import("@/lib/bot");
+      startBot();
+    } catch (e) {
+      console.error("[bot] failed to start — continuing without remote commands", e);
+    }
+
     // Warm the in-memory caches so the first page load doesn't pay cold
     // latency for weather, target visibility, or the FITS library.
     void Promise.allSettled([
