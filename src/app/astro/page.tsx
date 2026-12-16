@@ -23,8 +23,8 @@ export default async function AstroPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Astrophotography</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="aether-page-title">Astrophotography</h1>
         <a
           href="https://www.astrobin.com/"
           target="_blank"

@@ -60,7 +60,9 @@ export function GraphPanel({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const [data, setData] = useState<GraphData | null>(null);
+  const [fetched, setFetched] = useState<{ key: string; data: GraphData } | null>(
+    null
+  );
   const [companyEdges, setCompanyEdges] = useState(true);
   // Ref, not state — hover changes must not re-render or rebuild the sim.
   const hoverRef = useRef<string | null>(null);
@@ -76,13 +78,15 @@ export function GraphPanel({
   const panning = useRef<{ x: number; y: number } | null>(null);
   const moved = useRef(false);
 
+  const reqKey = `${refreshKey}:${companyEdges}`;
+  const data = fetched?.key === reqKey ? fetched.data : null;
+
   useEffect(() => {
-    setData(null);
     fetch(`/api/people/graph?companyEdges=${companyEdges}`)
       .then((r) => (r.ok ? r.json() : { nodes: [], edges: [] }))
-      .then(setData)
-      .catch(() => setData({ nodes: [], edges: [] }));
-  }, [refreshKey, companyEdges]);
+      .then((d) => setFetched({ key: reqKey, data: d }))
+      .catch(() => setFetched({ key: reqKey, data: { nodes: [], edges: [] } }));
+  }, [companyEdges, reqKey]);
 
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
@@ -227,6 +231,7 @@ export function GraphPanel({
       pinned.current = new Map();
       for (const node of nodesRef.current) {
         pinned.current.set(node.id, { fx: node.fx ?? null, fy: node.fy ?? null });
+        // eslint-disable-next-line react-hooks/immutability -- d3-force nodes are mutable sim objects owned by this component
         node.fx = node.x;
         node.fy = node.y;
       }
@@ -272,6 +277,7 @@ export function GraphPanel({
         for (const node of nodesRef.current) {
           const p = pinned.current.get(node.id);
           if (p) {
+            // eslint-disable-next-line react-hooks/immutability -- d3-force nodes are mutable sim objects owned by this component
             node.fx = p.fx;
             node.fy = p.fy;
           }

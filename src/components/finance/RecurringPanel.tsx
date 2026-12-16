@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Repeat, RefreshCw } from "lucide-react";
+import { Repeat, RefreshCw, X } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -39,6 +39,12 @@ export function RecurringPanel({ refreshKey }: { refreshKey: number }) {
     setRunning(false);
   }
 
+  async function dismiss(id: string) {
+    // Optimistic removal — dismissal is low-risk and the tombstone persists.
+    setStreams((ss) => ss?.filter((s) => s.id !== id) ?? ss);
+    await fetch(`/api/finance/recurring?id=${id}`, { method: "DELETE" }).catch(() => {});
+  }
+
   if (!streams) return <Skeleton className="h-64 w-full" />;
 
   const monthly = streams
@@ -74,7 +80,7 @@ export function RecurringPanel({ refreshKey }: { refreshKey: number }) {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {streams.map((s) => (
             <Card key={s.id}>
               <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
@@ -82,7 +88,16 @@ export function RecurringPanel({ refreshKey }: { refreshKey: number }) {
                   <Repeat className="size-3.5 text-primary" />
                   <span className="truncate">{s.displayName ?? s.description}</span>
                 </CardTitle>
-                <Badge variant="outline" className="text-[10px]">{s.frequency}</Badge>
+                <div className="flex items-center gap-1">
+                  <Badge variant="outline" className="text-[10px]">{s.frequency}</Badge>
+                  <button
+                    onClick={() => dismiss(s.id)}
+                    title="Not a recurring expense — dismiss"
+                    className="rounded-md p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
               </CardHeader>
               <CardContent className="space-y-1 text-sm">
                 <p className="tabular-nums font-semibold">

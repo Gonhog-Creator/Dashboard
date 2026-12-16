@@ -15,7 +15,7 @@ export default async function ReportsPage() {
 
   return (
     <div className="flex flex-col gap-4 max-w-3xl">
-      <h1 className="text-xl font-semibold">Reports</h1>
+      <h1 className="aether-page-title">Reports</h1>
       <Widget title="Generated reports">
         <ReportList initialReports={reports} />
       </Widget>

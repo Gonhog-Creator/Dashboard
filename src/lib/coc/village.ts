@@ -18,15 +18,50 @@ const CDN = "https://assets.clashk.ing";
  * Drop entries once upstream catches up.
  */
 const EXTRA: Record<string, [string, string, string, number[]]> = {
-  "18000242": ["Emerald Hot Streak", "decorations", "home", []],
   "18000243": ["Ultimate Hot Streak", "decorations", "home", []],
-  "18000244": ["Amber Hot Streak", "decorations", "home", []],
-  "18000245": ["Violet Hot Streak", "decorations", "home", []],
-  "18000246": ["Clash Contest", "decorations", "home", []],
-  "18000247": ["Coin Collector", "decorations", "home", []],
-  "18000248": ["Sour Elixir Fountain", "decorations", "home", []],
-  "18000250": ["Portal Staff", "decorations", "home", []],
-  "8000139": ["Curious Stump", "obstacles", "home", []],
+  // Winter Hunt / Clash of Titans content, newer than ClashKing static_data.
+  // Blizzard Axe = first Legendary equipment (Dec 2026 Craft Event); Shield
+  // Brooch = unreleased epic found in game files. Id order inferred.
+  "90000062": ["Blizzard Axe", "equipment", "home", []],
+  "90000063": ["Shield Brooch", "equipment", "home", []],
+  "8000140": ["2026 Clashmas Tree", "obstacles", "home", []],
+  // Decos decoded from the live game files (v19.32.4 decos_logic.scindex,
+  // localized via texts.csv). Newer than ClashKing static_data (max 18000250).
+  // NB: 18000252 doesn't exist in v19.32.4 — the export's copy comes from a
+  // newer client patch than the public APK.
+  "18000251": ["Super Dragon Skull", "decorations", "home", []],
+  "18000253": ["Gold P.E.K.K.A Statue", "decorations", "home", []],
+  "18000254": ["Larry's Hoard", "decorations", "home", []],
+  "18000255": ["Collection Case", "decorations", "home", []],
+  "18000256": ["Card Collector II", "decorations", "home", []],
+  "18000257": ["Clash on Ice", "decorations", "home", []],
+  // Seasonal (crafted) defenses — ClashKing static_data doesn't export these.
+  // Type/module dataIds verified against clash-of-clans-data@0.19.1, whose
+  // ids enumerate the seasonal_defense tables in game-file order.
+  "103000008": ["Roaster", "Defense", "home", []],
+  "103000009": ["Air Bombs", "Defense", "home", []],
+  "103000010": ["Lava Launcher", "Defense", "home", []],
+  "103000011": ["Hot Candle", "Defense", "home", []],
+  "103000012": ["Hero Hunter", "Defense", "home", []],
+  "103000013": ["Cake-A-Pult", "Defense", "home", []],
+  "102000024": ["Roaster Hitpoints", "module", "home", []],
+  "102000025": ["Roaster Damage", "module", "home", []],
+  "102000026": ["Roaster Burst Fire", "module", "home", []],
+  "102000027": ["Air Bombs Hitpoints", "module", "home", []],
+  "102000028": ["Air Bombs Damage", "module", "home", []],
+  "102000029": ["Air Bombs Attack Cooldown", "module", "home", []],
+  "102000030": ["Lava Launcher Hitpoints", "module", "home", []],
+  "102000031": ["Lava Launcher Damage", "module", "home", []],
+  "102000032": ["Lava Launcher Range", "module", "home", []],
+  "102000033": ["Hot Candle Hitpoints", "module", "home", []],
+  "102000034": ["Hot Candle Damage", "module", "home", []],
+  "102000035": ["Hot Candle Seconds Active", "module", "home", []],
+  "102000036": ["Hero Hunter Hitpoints", "module", "home", []],
+  "102000037": ["Hero Hunter Damage", "module", "home", []],
+  "102000038": ["Hero Hunter Poison Level", "module", "home", []],
+  "102000039": ["Cake-A-Pult Hitpoints", "module", "home", []],
+  "102000040": ["Cake-A-Pult Damage", "module", "home", []],
+  "102000041": ["Cake-A-Pult Explosion Damage", "module", "home", []],
 };
 
 /** id → [name, type, village, reqTH[]] (reqTH[i] = TH required for level i+1) */
@@ -329,7 +364,9 @@ function aggregate(
   now: number,
   unmapped: Set<number>
 ): VillageItem[] {
-  const byId = new Map<number, VillageItem>();
+  // Key by id+level: copies at different levels (common for walls) become
+  // separate items, each with the icon matching its own level.
+  const byId = new Map<string, VillageItem>();
   for (const e of entries ?? []) {
     if (typeof e?.data !== "number") continue;
     const meta = info(e.data);
@@ -337,7 +374,8 @@ function aggregate(
     // Skip builder-base entries that leak into home arrays.
     if (meta && meta.village === "builderBase") continue;
     const name = meta?.name ?? `Unknown ${e.data}`;
-    let item = byId.get(e.data);
+    const key = `${e.data}:${e.lvl ?? 0}`;
+    let item = byId.get(key);
     if (!item) {
       item = {
         dataId: e.data,
@@ -353,7 +391,7 @@ function aggregate(
         gearedUp: 0,
         upgrading: [],
       };
-      byId.set(e.data, item);
+      byId.set(key, item);
     }
     const cnt = e.cnt ?? 1;
     item.count += cnt;
@@ -382,7 +420,10 @@ function aggregate(
       }
     }
   }
-  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name));
+  return [...byId.values()].sort(
+    (a, b) =>
+      a.name.localeCompare(b.name) || (b.levels[0] ?? 0) - (a.levels[0] ?? 0)
+  );
 }
 
 function category(key: string, items: VillageItem[]): VillageCategory {
@@ -437,7 +478,9 @@ export function parseVillage(json: string): ParsedVillage {
           ? (BUILDING_CATEGORY[info(it.dataId)?.type ?? ""] ?? "other")
           : KIND_CATEGORY[kind];
       const list = parsed.get(catKey) ?? [];
-      const existing = list.find((x) => x.dataId === it.dataId);
+      const existing = list.find(
+        (x) => x.dataId === it.dataId && x.levels[0] === it.levels[0]
+      );
       if (existing) {
         existing.count += it.count;
         existing.levels.push(...it.levels);

@@ -41,6 +41,58 @@ interface FitsHeader {
   exptime?: number;
   imageTyp?: string;
   filter?: string;
+  width?: number;
+  height?: number;
+  focalMm?: number;
+  pixelMicrons?: number;
+  rightAscensionDeg?: number | null;
+  declinationDeg?: number | null;
+}
+
+/** Extract a FITS card value, honoring quoted strings before comment slashes. */
+function cardValue(card: string): string {
+  const body = card.slice(10, 80);
+  let quoted = false;
+  for (let i = 0; i < body.length; i++) {
+    if (body[i] === "'") quoted = !quoted;
+    if (!quoted && body[i] === "/") return body.slice(0, i).trim();
+  }
+  return body.trim();
+}
+
+function numericValue(value: string): number | undefined {
+  const parsed = parseFloat(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
+function sexagesimalValue(value: string): number | null {
+  const parts = value.trim().replace(/[hHdDmMsS]/g, ":").split(/[:\s]+/);
+  if (parts.length < 2) return null;
+  const first = Number(parts[0]);
+  const second = Number(parts[1]);
+  const third = parts.length > 2 ? Number(parts[2]) : 0;
+  if (![first, second, third].every(Number.isFinite)) return null;
+  const sign = first < 0 || parts[0].startsWith("-") ? -1 : 1;
+  return sign * (Math.abs(first) + Math.abs(second) / 60 + Math.abs(third) / 3600);
+}
+
+function rightAscensionDegrees(raw: string | undefined, keyword: string): number | null {
+  if (!raw) return null;
+  if (/[:\s]/.test(raw.trim())) {
+    const hours = sexagesimalValue(raw);
+    return hours === null ? null : ((hours * 15) % 360 + 360) % 360;
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value)) return null;
+  if (keyword === "CRVAL1" || Math.abs(value) > 24) return ((value % 360) + 360) % 360;
+  return ((value * 15) % 360 + 360) % 360;
+}
+
+function declinationDegrees(raw: string | undefined): number | null {
+  if (!raw) return null;
+  if (/[:\s]/.test(raw.trim())) return sexagesimalValue(raw);
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
 }
 
 /** True if a block (multiple of 80-char cards) contains the END card. */
@@ -75,12 +127,14 @@ export async function parseFitsHeader(filePath: string): Promise<FitsHeader | nu
     }
 
     const header: FitsHeader = {};
+    const raValues: Partial<Record<"OBJCTRA" | "RA" | "CRVAL1", string>> = {};
+    const decValues: Partial<Record<"OBJCTDEC" | "DEC" | "CRVAL2", string>> = {};
     for (let i = 0; i + 80 <= text.length; i += 80) {
       const card = text.slice(i, i + 80);
       const key = card.slice(0, 8).trim();
       if (key === "END") break;
       if (card[8] !== "=") continue;
-      const raw = card.slice(10, 80).split("/")[0].trim();
+      const raw = cardValue(card);
       const value = raw.startsWith("'")
         ? raw.slice(1, raw.lastIndexOf("'")).replace(/''/g, "'").trim()
         : raw;
@@ -97,13 +151,53 @@ export async function parseFitsHeader(filePath: string): Promise<FitsHeader | nu
           header.exptime = parseFloat(value) || undefined;
           break;
         case "IMAGETYP":
+        case "IMAGETYPE":
+        case "FRAME":
+        case "FRAMETYP":
+        case "TYPE":
           header.imageTyp = value;
           break;
         case "FILTER":
+        case "FILTERID":
+        case "FILTNAME":
           header.filter = value;
+          break;
+        case "NAXIS1":
+          header.width = numericValue(value);
+          break;
+        case "NAXIS2":
+          header.height = numericValue(value);
+          break;
+        case "FOCALLEN":
+        case "FOCAL":
+        case "FOCLEN":
+          header.focalMm = numericValue(value);
+          break;
+        case "XPIXSZ":
+        case "PIXSIZE":
+        case "PIXELSIZE":
+        case "XPIXSIZE":
+          header.pixelMicrons = numericValue(value);
+          break;
+        case "OBJCTRA":
+        case "RA":
+        case "CRVAL1":
+          raValues[key] = value;
+          break;
+        case "OBJCTDEC":
+        case "DEC":
+        case "CRVAL2":
+          decValues[key] = value;
           break;
       }
     }
+    const raKey = (["OBJCTRA", "RA", "CRVAL1"] as const).find((k) => raValues[k]);
+    const decKey = (["OBJCTDEC", "DEC", "CRVAL2"] as const).find((k) => decValues[k]);
+    header.rightAscensionDeg = rightAscensionDegrees(
+      raKey ? raValues[raKey] : undefined,
+      raKey ?? ""
+    );
+    header.declinationDeg = declinationDegrees(decKey ? decValues[decKey] : undefined);
     return header;
   } catch {
     return null;

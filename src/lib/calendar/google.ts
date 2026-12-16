@@ -8,11 +8,13 @@ export async function fetchGoogleEvents(
 ): Promise<CalendarEvent[]> {
   if (!authEnabled) return [];
   const session = await auth();
-  const accessToken = (session as { accessToken?: string } | null)?.accessToken;
-  if (!accessToken) return [];
+  const s = session as
+    | { accessToken?: string; error?: string }
+    | null;
+  if (s?.error === "RefreshTokenError" || !s?.accessToken) return [];
 
   const oauth2 = new google.auth.OAuth2();
-  oauth2.setCredentials({ access_token: accessToken });
+  oauth2.setCredentials({ access_token: s.accessToken });
   const calendar = google.calendar({ version: "v3", auth: oauth2 });
 
   const res = await calendar.events.list({

@@ -33,7 +33,7 @@ export function RangePicker({
   onChange: (r: Range) => void;
 }) {
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {RANGES.map((r) => (
         <button
           key={r}
@@ -71,8 +71,35 @@ export function monthsForRange(range: Range): number {
 }
 
 export const chartTooltipStyle = {
-  backgroundColor: "var(--card)",
+  backgroundColor: "var(--popover)",
   border: "1px solid var(--border)",
   borderRadius: "8px",
   fontSize: 12,
+  color: "var(--popover-foreground)",
+  boxShadow: "0 8px 24px rgba(0,0,0,.3)",
 };
+
+/** Shared axis chrome: visible ticks/labels, muted lines (Aether charts). */
+export const chartAxis = {
+  tick: { fontSize: 11, fill: "var(--muted-foreground)" },
+  stroke: "var(--border)",
+} as const;
+
+/** Low-opacity horizontal-only grid lines. */
+export const chartGrid = {
+  stroke: "rgba(139, 173, 214, 0.1)",
+  vertical: false,
+} as const;
+
+/** SVG defs for the standard area fill: cobalt fading to transparent.
+ *  Requires a stable unique id per chart instance. */
+export function AreaGradient({ id }: { id: string }) {
+  return (
+    <defs>
+      <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.24} />
+        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
+      </linearGradient>
+    </defs>
+  );
+}

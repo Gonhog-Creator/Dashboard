@@ -133,9 +133,11 @@ export function computeVerdict(
 export async function fetchTonight(): Promise<TonightConditions> {
   const { observer, name, lat, lon } = await getAstroObserver();
 
-  const res = await fetch(`${OPEN_METEO}&latitude=${lat}&longitude=${lon}`, {
-    next: { revalidate: 900 },
-  });
+  // Plain fetch, deliberately no Next data-cache revalidate: caching is
+  // already handled one layer up (10min in-process TTL + settings
+  // persistence), and the patched-fetch cache path is what breaks when this
+  // runs from the cron job outside any request context.
+  const res = await fetch(`${OPEN_METEO}&latitude=${lat}&longitude=${lon}`);
   if (!res.ok) throw new Error(`Open-Meteo ${res.status}`);
   const data = (await res.json()) as OpenMeteoResponse;
 

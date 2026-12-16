@@ -5,10 +5,19 @@ export type FacilityStatus = "online" | "offline" | "unknown";
 
 /** HEAD (then GET fallback) each facility site; cached 10 min. */
 async function checkAll(): Promise<Record<string, FacilityStatus>> {
-  const entries = await Promise.all(
-    FACILITIES.map(async (f) => {
-      const status = await probe(f.url);
-      return [f.id, status] as const;
+  // Concurrency-limit probes. Fanning out 30+ simultaneous HTTPS connections can
+  // saturate the local network stack/router and make otherwise healthy sites
+  // time out, which incorrectly marks nearly every facility offline.
+  const entries: (readonly [string, FacilityStatus])[] = [];
+  const concurrency = 4;
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: concurrency }, async () => {
+      while (next < FACILITIES.length) {
+        const index = next++;
+        const f = FACILITIES[index];
+        entries[index] = [f.id, await probe(f.url)] as const;
+      }
     })
   );
   return Object.fromEntries(entries);

@@ -30,7 +30,7 @@ export default async function GithubPage() {
   if (!data.configured) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-xl font-semibold">GitHub</h1>
+        <h1 className="aether-page-title">GitHub</h1>
         <p className="text-sm text-muted-foreground">
           Set <code className="font-mono">GITHUB_TOKEN</code> in <code className="font-mono">.env</code> to
           enable this page.
@@ -44,7 +44,7 @@ export default async function GithubPage() {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">
+        <h1 className="aether-page-title">
           GitHub{data.user ? ` — ${data.user.login}` : ""}
         </h1>
         <a

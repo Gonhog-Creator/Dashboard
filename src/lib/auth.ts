@@ -73,6 +73,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     async session({ session, token }) {
       (session as { accessToken?: string }).accessToken =
         token.accessToken as string | undefined;
+      (session as { error?: string }).error = token.error as
+        | string
+        | undefined;
       return session;
     },
   },

@@ -5,8 +5,11 @@ import {
   Bar,
   Brush,
   CartesianGrid,
+  Cell,
   ComposedChart,
   Line,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -23,6 +26,7 @@ import {
   monthsForRange,
   type Range,
 } from "./chart-utils";
+import { useFinanceSettings, afterFloor } from "./finance-settings";
 
 interface CashflowPoint {
   period: string;
@@ -51,13 +55,15 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
   const [cashflow, setCashflow] = useState<CashflowPoint[]>([]);
   const [statsCf, setStatsCf] = useState<CashflowPoint[]>([]);
   const [spending, setSpending] = useState<SpendingPoint[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [doneKey, setDoneKey] = useState("");
+  const { startDate } = useFinanceSettings();
 
   // Weekly bars for short ranges; monthly otherwise.
   const weekly = range === "1M" || range === "3M" || range === "6M";
+  const reqKey = `${range}:${refreshKey}`;
+  const loading = doneKey !== reqKey;
 
   useEffect(() => {
-    setLoading(true);
     const months = monthsForRange(range);
     const gran = weekly ? "&granularity=week" : "";
     Promise.all([
@@ -77,8 +83,8 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
         setStatsCf(st.series ?? []);
         setSpending(sp.series ?? []);
       })
-      .finally(() => setLoading(false));
-  }, [range, weekly, refreshKey]);
+      .finally(() => setDoneKey(reqKey));
+  }, [range, weekly, refreshKey, reqKey]);
 
   const stats = useMemo(() => {
     if (statsCf.length === 0) return null;
@@ -122,8 +128,12 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
 
   if (loading) return <Skeleton className="h-96 w-full" />;
 
+  const chartCf = startDate
+    ? cashflow.filter((p) => afterFloor(p.period, startDate))
+    : cashflow;
+
   return (
-    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
       <Card>
         <CardContent className="py-4">
           <p className="text-xs text-muted-foreground">Spent this month</p>
@@ -179,10 +189,10 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
           <RangePicker value={range} onChange={setRange} />
         </CardHeader>
         <CardContent className="h-72">
-          {cashflow.length > 0 ? (
+          {chartCf.length > 0 ? (
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart
-                data={cashflow.map((p) => ({ ...p, spend: -p.spend }))}
+                data={chartCf.map((p) => ({ ...p, spend: -p.spend }))}
                 barCategoryGap="30%"
                 stackOffset="sign"
               >
@@ -211,7 +221,7 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
       </Card>
 
       {/* Category trends */}
-      <Card className="md:col-span-2 xl:col-span-4">
+      <Card className="md:col-span-2">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm text-muted-foreground">
             Category trends
@@ -265,6 +275,79 @@ export function SpendingPanel({ refreshKey }: { refreshKey: number }) {
               </div>
             );
           })}
+        </CardContent>
+      </Card>
+
+      {/* Category breakdown pie */}
+      <Card className="md:col-span-2">
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm text-muted-foreground">
+            Spending breakdown
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="h-96">
+          {catRows.length > 0 ? (
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie
+                  data={catRows}
+                  dataKey="total"
+                  nameKey="name"
+                  innerRadius="48%"
+                  outerRadius="88%"
+                  paddingAngle={1.5}
+                  strokeWidth={0}
+                  labelLine={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
+                  label={(props) => {
+                    const { cx, cy, midAngle, outerRadius, name, value } =
+                      props as unknown as {
+                        cx: number;
+                        cy: number;
+                        midAngle: number;
+                        outerRadius: number;
+                        name: string;
+                        value: number;
+                      };
+                    const total = catRows.reduce((s, c) => s + c.total, 0);
+                    const pct = total > 0 ? (value / total) * 100 : 0;
+                    if (pct < 2) return <g />;
+                    const RADIAN = Math.PI / 180;
+                    const r = outerRadius + 10;
+                    const x = cx + r * Math.cos(-midAngle * RADIAN);
+                    const y = cy + r * Math.sin(-midAngle * RADIAN);
+                    return (
+                      <text
+                        x={x}
+                        y={y}
+                        textAnchor={x > cx ? "start" : "end"}
+                        dominantBaseline="central"
+                        className="fill-foreground"
+                        fontSize={11}
+                      >
+                        {name} {pct.toFixed(0)}%
+                      </text>
+                    );
+                  }}
+                >
+                  {catRows.map((c) => (
+                    <Cell key={c.name} fill={c.color} />
+                  ))}
+                </Pie>
+                <Tooltip
+                  contentStyle={tooltipStyle}
+                  formatter={(v, name) => {
+                    const total = catRows.reduce((s, c) => s + c.total, 0);
+                    const pct = total > 0 ? (Number(v) / total) * 100 : 0;
+                    return [`${fmtMoney(Number(v))} (${pct.toFixed(0)}%)`, name];
+                  }}
+                />
+              </PieChart>
+            </ResponsiveContainer>
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              No spending data yet.
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>

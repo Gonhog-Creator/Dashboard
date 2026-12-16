@@ -23,9 +23,12 @@ export const DEFAULT_CATEGORIES: DefaultCategory[] = [
   { name: "Health", color: "#34d399", keywords: "pharmacy,cvs,walgreens,doctor,hospital,dental,medical,health" },
   { name: "Subscriptions", color: "#c084fc", keywords: "subscription,membership,icloud,google storage,openai,chatgpt,patreon" },
   { name: "Travel", color: "#fb923c", keywords: "airline,united,delta,american airlines,hotel,airbnb,marriott,hilton,expedia,booking" },
+  { name: "Transportation", color: "#38bdf8", keywords: "uber,lyft,taxi,didi,train,trenitalia,sncf,ratp,amtrak,metro,subway,bus,transit,parking,parkmobile,paystation,ferry,toll" },
   { name: "Transfer", color: "#64748b", keywords: "transfer,zelle,venmo,paypal transfer,ach transfer,online transfer,electronic pmt,pmt-thank,payment thank" },
   { name: "Fees", color: "#ef4444", keywords: "fee,service charge,overdraft,atm fee,late fee,annual fee" },
   { name: "Investments", color: "#10b981", keywords: "fidelity,vanguard,brokerage,contribution,401k,ira" },
+  { name: "Auto", color: "#c2410c", keywords: "auto parts,jiffy lube,mavis,tire,oil change,car wash,mechanic,autozone,o'reilly,napa auto" },
+  { name: "Misc", color: "#94a3b8", keywords: "" },
 ];
 
 /** Insert any missing default categories. Idempotent. */
@@ -56,6 +59,14 @@ const PLAID_MAP: Record<string, string> = {
   FOOD_AND_DRINK_FAST_FOOD: "Food",
   FOOD_AND_DRINK_COFFEE: "Food",
   TRANSPORTATION_GAS: "Gas",
+  TRANSPORTATION_TAXIS_AND_RIDE_SHARES: "Transportation",
+  TRANSPORTATION_PUBLIC_TRANSIT: "Transportation",
+  TRANSPORTATION_PARKING: "Transportation",
+  TRANSPORTATION_TOLLS: "Transportation",
+  TRANSPORTATION_TRAINS: "Transportation",
+  TRANSPORTATION_BUSES_AND_SHUTTLES: "Transportation",
+  TRANSPORTATION_AIRLINES_AND_AVIATION_SERVICES: "Travel",
+  TRAVEL_RENTAL_CARS: "Travel",
   GENERAL_MERCHANDISE_SUPERSTORES: "Shopping",
   GENERAL_MERCHANDISE_ONLINE_MARKETPLACES: "Shopping",
   ENTERTAINMENT_MUSIC_AND_AUDIO: "Entertainment",

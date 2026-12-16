@@ -34,7 +34,17 @@ export function EnvEditor() {
   }
 
   useEffect(() => {
-    load().catch(() => setRows([]));
+    fetch("/api/env")
+      .then((r) => r.json())
+      .then((data) =>
+        setRows(
+          (data.entries as Omit<Row, "isNew">[]).map((e) => ({
+            ...e,
+            isNew: false,
+          }))
+        )
+      )
+      .catch(() => setRows([]));
   }, []);
 
   async function save() {

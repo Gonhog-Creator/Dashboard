@@ -18,6 +18,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ArrowUpRight,
   ChevronDown,
@@ -29,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import type { LibraryTarget, MosaicPanel } from "@/types";
 import { cn } from "@/lib/utils";
+import { MosaicLibrary } from "./MosaicLibrary";
 
 const MIN_SECONDS = 3600; // hide targets under 1h of integration
 
@@ -252,8 +254,14 @@ export function FitsLibrary({
   const columns = [visible.slice(0, mid), visible.slice(mid)];
 
   return (
+    <Tabs defaultValue="targets" className="gap-3">
+      <TabsList>
+        <TabsTrigger value="targets">Targets</TabsTrigger>
+        <TabsTrigger value="mosaics">Mosaics</TabsTrigger>
+      </TabsList>
+      <TabsContent value="targets">
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">
           {q
             ? `${visible.length} match${visible.length === 1 ? "" : "es"}`
@@ -453,6 +461,11 @@ export function FitsLibrary({
         </DialogContent>
       </Dialog>
     </div>
+      </TabsContent>
+      <TabsContent value="mosaics">
+        <MosaicLibrary />
+      </TabsContent>
+    </Tabs>
   );
 }
 

@@ -71,7 +71,7 @@ export async function cocFetch<T>(
 
 /** CoC timestamps look like "20260920T130000.000Z". */
 export function parseCocTime(s?: string | null): Date | null {
-  if (!s) return null;
+  if (!s || typeof s !== "string") return null;
   const m = s.match(
     /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})\.(\d{3})Z$/
   );

@@ -11,6 +11,7 @@ import {
   Landmark,
   ExternalLink,
   RefreshCw,
+  Settings,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,8 @@ import { InvestmentsPanel } from "./InvestmentsPanel";
 import { RecurringPanel } from "./RecurringPanel";
 import { AccountsPanel } from "./AccountsPanel";
 import { ConnectionsPanel } from "./ConnectionsPanel";
+import { SettingsPanel } from "./SettingsPanel";
+import { FinanceSettingsProvider } from "./finance-settings";
 
 const PORTAL_LINKS = [
   { label: "First Citizens", url: "https://www.firstcitizens.com" },
@@ -35,6 +38,7 @@ const TABS = [
   { id: "investments", label: "Investments", icon: TrendingUp },
   { id: "recurring", label: "Recurring", icon: Repeat },
   { id: "accounts", label: "Accounts", icon: Landmark },
+  { id: "settings", label: "Settings", icon: Settings },
 ];
 
 export function FinanceDashboard() {
@@ -59,11 +63,12 @@ export function FinanceDashboard() {
   }
 
   return (
+    <FinanceSettingsProvider>
     <div className="w-full">
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Wallet className="size-6 text-primary" />
-          <h1 className="text-xl font-semibold">Finance</h1>
+          <h1 className="aether-page-title">Finance</h1>
           <div className="hidden sm:flex items-center gap-1.5">
             {PORTAL_LINKS.map((l) => (
               <a
@@ -128,7 +133,11 @@ export function FinanceDashboard() {
             <ConnectionsPanel onChanged={() => setRefreshKey((k) => k + 1)} />
           </div>
         </TabsContent>
+        <TabsContent value="settings">
+          <SettingsPanel />
+        </TabsContent>
       </Tabs>
     </div>
+    </FinanceSettingsProvider>
   );
 }

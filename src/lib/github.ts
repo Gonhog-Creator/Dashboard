@@ -6,6 +6,7 @@ import type {
   GithubIssue,
   GithubPullRequest,
 } from "@/types";
+import { bust, cached } from "@/lib/cache";
 
 const TOKEN = process.env.GITHUB_TOKEN;
 const REST = "https://api.github.com";
@@ -26,7 +27,10 @@ async function rest<T>(path: string): Promise<T> {
       Accept: "application/vnd.github+json",
       "X-GitHub-Api-Version": "2022-11-28",
     },
-    next: { revalidate: 300 },
+    // The dashboard-level memory cache controls freshness. Leaving Next's
+    // persistent fetch cache enabled here would make manual refresh unable to
+    // guarantee newly fetched data.
+    cache: "no-store",
   });
   if (!res.ok) throw new Error(`GitHub ${path} → ${res.status}`);
   return res.json() as Promise<T>;
@@ -252,7 +256,7 @@ interface GhRepo {
   pushed_at: string;
 }
 
-export async function getGithubDashboard(): Promise<GithubDashboardData> {
+async function fetchGithubDashboard(): Promise<GithubDashboardData> {
   const data: GithubDashboardData = {
     configured: Boolean(TOKEN),
     user: null,
@@ -368,4 +372,17 @@ export async function getGithubDashboard(): Promise<GithubDashboardData> {
   }
 
   return data;
+}
+
+const GITHUB_CACHE_KEY = "github:dashboard";
+const GITHUB_CACHE_TTL = 15 * 60_000;
+
+export function getGithubDashboard(): Promise<GithubDashboardData> {
+  return cached(GITHUB_CACHE_KEY, GITHUB_CACHE_TTL, fetchGithubDashboard);
+}
+
+/** Force a fresh GitHub fan-out; used by the manual refresh tile and cron. */
+export function refreshGithubDashboard(): Promise<GithubDashboardData> {
+  bust(GITHUB_CACHE_KEY);
+  return getGithubDashboard();
 }

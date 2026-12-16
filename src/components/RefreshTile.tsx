@@ -36,6 +36,7 @@ const STEPS: { id: string; label: string }[] = [
   { id: "finance", label: "Finance" },
   { id: "fits", label: "FITS library" },
   { id: "science", label: "Science news" },
+  { id: "github", label: "GitHub" },
   { id: "widgets", label: "Widgets" },
 ];
 
@@ -90,6 +91,7 @@ export function RefreshTile() {
   const [steps, setSteps] = useState<StepState[] | null>(null);
   const [lastRunAt, setLastRunAt] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [confirmAgo, setConfirmAgo] = useState<string | null>(null);
 
   const doneCount = steps?.filter((s) =>
     ["ok", "skipped", "error"].includes(s.status)
@@ -132,6 +134,7 @@ export function RefreshTile() {
     await apply("finance", () => post("/api/finance/sync"));
     await apply("fits", () => runJob("fits-scan"));
     await apply("science", () => runJob("science-news"));
+    await apply("github", () => runJob("github"));
 
     // Live widgets (agenda, tasks, system) refresh via server re-render.
     setStep("widgets", { status: "running" });
@@ -145,17 +148,13 @@ export function RefreshTile() {
   function handleClick() {
     if (running) return;
     if (lastRunAt && Date.now() - lastRunAt < RECENT_MS) {
+      const mins = Math.max(0, Math.floor((Date.now() - lastRunAt) / 60000));
+      setConfirmAgo(mins < 1 ? "just now" : `${mins} min ago`);
       setConfirming(true);
       return;
     }
     void refreshAll();
   }
-
-  const minsAgo = lastRunAt
-    ? Math.max(0, Math.floor((Date.now() - lastRunAt) / 60000))
-    : null;
-  const agoText =
-    minsAgo === null ? null : minsAgo < 1 ? "just now" : `${minsAgo} min ago`;
 
   // Idle state: the whole tile is the button.
   const body = !steps ? (
@@ -166,7 +165,7 @@ export function RefreshTile() {
       <RefreshCw className="size-8 text-primary" />
       <span className="text-sm font-medium text-foreground">Refresh all</span>
       <span className="px-3 text-center text-xs">
-        weather · clash · finance · library · science
+        weather · clash · finance · library · science · github
       </span>
     </button>
   ) : (
@@ -216,7 +215,7 @@ export function RefreshTile() {
       {confirming && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-lg border border-border bg-popover p-2 text-center shadow-lg">
           <p className="text-xs text-popover-foreground">
-            Refreshed {agoText} — run again?
+            Refreshed {confirmAgo ?? "recently"} — run again?
           </p>
           <div className="flex gap-1.5">
             <Button

@@ -238,7 +238,9 @@ export async function GET(request: Request) {
   // view=spending — category totals per month
   const buckets = new Map<string, Map<string, { total: number; color: string }>>();
   for (const t of txs) {
-    if (t.amount >= 0 || isExcluded(t)) continue;
+    // Income categories never belong in a spending breakdown, even if a
+    // money-out transaction gets mistagged as income.
+    if (t.amount >= 0 || isExcluded(t) || t.category?.isIncome) continue;
     const key = monthKey(t.date);
     const cat = t.category?.name ?? "Uncategorized";
     const m = buckets.get(key) ?? new Map();

@@ -7,9 +7,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-heading: var(--font-geist-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -46,6 +46,12 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
+  --color-aether-cobalt: var(--aether-cobalt);
+  --color-aether-ice: var(--aether-ice);
+  --color-aether-success: var(--aether-success);
+  --color-aether-warning: var(--aether-warning);
+  --color-aether-danger: var(--aether-danger);
+  --color-aether-info: var(--aether-info);
 }
 
 :root {
@@ -72,7 +78,7 @@
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
   --sidebar-primary: oklch(0.205 0 0);
@@ -84,45 +90,68 @@
 }
 
 .dark {
-  /* Dark-first "night sky" palette: true greys w/ subtle blue tint,
-     elevation via lightness steps, single cyan accent. */
-  --background: oklch(0.135 0.012 264);
-  --foreground: oklch(0.93 0.01 250);
-  --card: oklch(0.175 0.014 264);
-  --card-foreground: oklch(0.93 0.01 250);
-  --popover: oklch(0.19 0.014 264);
-  --popover-foreground: oklch(0.93 0.01 250);
-  --primary: oklch(0.72 0.14 210);
-  --primary-foreground: oklch(0.15 0.02 264);
-  --secondary: oklch(0.24 0.015 264);
-  --secondary-foreground: oklch(0.93 0.01 250);
-  --muted: oklch(0.24 0.015 264);
-  --muted-foreground: oklch(0.66 0.02 260);
-  --accent: oklch(0.26 0.02 264);
-  --accent-foreground: oklch(0.93 0.01 250);
-  --destructive: oklch(0.62 0.2 25);
-  --border: oklch(1 0 0 / 9%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.72 0.14 210);
-  --chart-1: oklch(0.72 0.14 210);
-  --chart-2: oklch(0.7 0.15 160);
-  --chart-3: oklch(0.75 0.13 80);
-  --chart-4: oklch(0.65 0.18 300);
-  --chart-5: oklch(0.68 0.16 30);
-  --sidebar: oklch(0.155 0.013 264);
-  --sidebar-foreground: oklch(0.93 0.01 250);
-  --sidebar-primary: oklch(0.72 0.14 210);
-  --sidebar-primary-foreground: oklch(0.15 0.02 264);
-  --sidebar-accent: oklch(0.24 0.015 264);
-  --sidebar-accent-foreground: oklch(0.93 0.01 250);
-  --sidebar-border: oklch(1 0 0 / 9%);
-  --sidebar-ring: oklch(0.72 0.14 210);
+  /* Aether: near-black blue canvas, concentrated cobalt luminosity.
+     Elevation via lightness steps; electric blue reserved for action. */
+  --background: #030508;
+  --foreground: #eaf3ff;
+  --card: #080e18;
+  --card-foreground: #eaf3ff;
+  --popover: #101925;
+  --popover-foreground: #eaf3ff;
+  --primary: #008cff;
+  --primary-foreground: #030508;
+  --secondary: #101925;
+  --secondary-foreground: #eaf3ff;
+  --muted: #101925;
+  --muted-foreground: #8b9bb1;
+  --accent: #0c2037;
+  --accent-foreground: #eaf3ff;
+  --destructive: #ff737d;
+  --border: rgba(139, 173, 214, 0.13);
+  --input: #52647a;
+  --ring: #61d5ff;
+  --chart-1: #61d5ff;
+  --chart-2: #7398ff;
+  --chart-3: #55d6a5;
+  --chart-4: #f3be68;
+  --chart-5: #c9a4ff;
+  --sidebar: #060a11;
+  --sidebar-foreground: #eaf3ff;
+  --sidebar-primary: #61d5ff;
+  --sidebar-primary-foreground: #030508;
+  --sidebar-accent: #0c2037;
+  --sidebar-accent-foreground: #eaf3ff;
+  --sidebar-border: rgba(139, 173, 214, 0.1);
+  --sidebar-ring: #61d5ff;
+
+  /* Aether semantic accents */
+  --aether-cobalt: #1748b5;
+  --aether-ice: #61d5ff;
+  --aether-success: #55d6a5;
+  --aether-warning: #f3be68;
+  --aether-danger: #ff737d;
+  --aether-info: #61d5ff;
+
+  /* Ambient canvas: single soft cobalt falloff, rest near black. */
+  --aether-canvas-gradient: radial-gradient(
+    ellipse 900px 520px at 55% -180px,
+    rgba(0, 140, 255, 0.1),
+    transparent 75%
+  );
+  /* Panel surface: matte card with faint directional tint. */
+  --aether-panel-surface: linear-gradient(
+      155deg,
+      rgba(24, 55, 91, 0.18),
+      transparent 52%
+    ),
+    var(--card);
+  --aether-panel-shadow: inset 0 1px 0 rgba(200, 225, 255, 0.035),
+    0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
-/* Scoped contrast test: brighter muted text on the CoC page only.
-   If it reads well, promote this value to .dark site-wide. */
+/* CoC page: slightly brighter muted text for dense stat tables. */
 .coc-theme {
-  --muted-foreground: oklch(0.78 0.012 260);
+  --muted-foreground: #a3b2c6;
 }
 
 @layer base {
@@ -140,6 +169,105 @@
   }
   html {
     @apply font-sans;
+  }
+}
+
+/* ---- Aether design system utilities ---- */
+
+/* Ambient shell light — one per viewport, applied to the app shell only. */
+@utility aether-canvas {
+  background: var(--aether-canvas-gradient), var(--background);
+  background-attachment: fixed;
+}
+
+/* Matte panel surface shared by cards and widgets. */
+@utility aether-panel {
+  background: var(--aether-panel-surface);
+  box-shadow: var(--aether-panel-shadow);
+}
+
+/* Optional top edge highlight for featured/focused panels.
+   Decorative only: non-interactive, clipped to the panel. */
+@utility aether-edge {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 12px auto 12px;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      rgba(97, 213, 255, 0.35),
+      transparent
+    );
+    pointer-events: none;
+  }
+}
+
+/* Active navigation: soft cobalt wash + cyan leading indicator. */
+@utility aether-nav-active {
+  background: linear-gradient(
+    90deg,
+    rgba(0, 140, 255, 0.16),
+    rgba(0, 140, 255, 0.035)
+  );
+  &::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 20%;
+    bottom: 20%;
+    width: 2px;
+    border-radius: 1px;
+    background: var(--sidebar-primary);
+  }
+}
+
+/* Typography scale. Geist variable weights (e.g. 550) are supported. */
+@utility aether-page-title {
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+@utility aether-section-heading {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+@utility aether-metric {
+  font-size: 32px;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Occasional section eyebrow: small caps, wide tracking. */
+@utility aether-eyebrow {
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* Small status indicator dot with restrained 6px glow. */
+@utility aether-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  box-shadow: 0 0 6px currentColor;
+}
+
+/* Reduced motion: disable decorative animation, keep functional feedback. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 

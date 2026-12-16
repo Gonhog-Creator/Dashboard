@@ -23,7 +23,7 @@ export function PeopleDashboard() {
     <div className="w-full">
       <header className="mb-4 flex items-center gap-3">
         <Users className="size-6 text-primary" />
-        <h1 className="text-xl font-semibold">People</h1>
+        <h1 className="aether-page-title">People</h1>
       </header>
 
       <Tabs value={tab} onValueChange={setTab}>

@@ -12,6 +12,10 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored third-party assets served as-is (draco decoder, etc.)
+    "public/**",
+    // Dev-only visual test harness (playwright scripts, screenshots).
+    ".aether/**",
   ]),
 ]);
 

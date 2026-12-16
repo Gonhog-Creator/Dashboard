@@ -10,10 +10,12 @@ import { auth, authEnabled } from "@/lib/auth";
 async function oauth2Client() {
   if (!authEnabled) return null;
   const session = await auth();
-  const accessToken = (session as { accessToken?: string } | null)?.accessToken;
-  if (!accessToken) return null;
+  const s = session as
+    | { accessToken?: string; error?: string }
+    | null;
+  if (s?.error === "RefreshTokenError" || !s?.accessToken) return null;
   const client = new google.auth.OAuth2();
-  client.setCredentials({ access_token: accessToken });
+  client.setCredentials({ access_token: s.accessToken });
   return client;
 }
 

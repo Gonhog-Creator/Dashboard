@@ -144,11 +144,15 @@ export function OverviewPanel({ refreshKey }: { refreshKey: number }) {
   const [games, setGames] = useState<ClanGames | null>(null);
   const [openWar, setOpenWar] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
 
   useEffect(() => {
     fetch("/api/coc/overview")
       .then((r) => r.json())
-      .then(setData)
+      .then((d) => {
+        setData(d);
+        setLoadedAt(Date.now());
+      })
       .catch(() => setErr("failed to load"));
     fetch("/api/coc/wars")
       .then((r) => r.json())
@@ -205,7 +209,7 @@ export function OverviewPanel({ refreshKey }: { refreshKey: number }) {
     : null;
   const warEnded = war
     ? war.endTime
-      ? Date.parse(war.endTime) <= Date.now()
+      ? Date.parse(war.endTime) <= loadedAt
       : war.state === "warEnded"
     : false;
   // The overview payload carries a type when the war is identified in the DB;
@@ -491,9 +495,10 @@ export function OverviewPanel({ refreshKey }: { refreshKey: number }) {
                 {warStateLabel(war.state)} · {war.teamSize}v{war.teamSize}
               </span>
               {warPreparing && war.startTime ? (
-                <span className="tabular-nums">
-                  battle starts{" "}
-                  {new Date(war.startTime).toLocaleString()}
+                <span className="tabular-nums text-amber-400">
+                  {Date.parse(war.startTime) > Date.now()
+                    ? `battle starts in ${fmtRemaining(war.startTime)}`
+                    : "battle starting…"}
                 </span>
               ) : war.endTime ? (
                 <span className="tabular-nums">
@@ -502,22 +507,18 @@ export function OverviewPanel({ refreshKey }: { refreshKey: number }) {
                 </span>
               ) : null}
             </div>
-            {warPreparing && war.startTime && (
-              <p className="rounded-md bg-amber-500/10 px-2 py-1.5 text-center text-sm font-semibold text-amber-400">
-                Preparation day — battle begins in{" "}
-                {fmtRemaining(war.startTime)}
+            {!warPreparing && (
+              <p className="text-xs text-muted-foreground tabular-nums">
+                {war.clanDestruction.toFixed(1)}% vs{" "}
+                {war.opponentDestruction.toFixed(1)}% destruction ·{" "}
+                {war.attacksUsed}/{war.attacksTotal} attacks
+                {warLive && war.attacksTotal - war.attacksUsed > 0 && (
+                  <span className="text-amber-400">
+                    {" "}· {war.attacksTotal - war.attacksUsed} left
+                  </span>
+                )}
               </p>
             )}
-            <p className="text-xs text-muted-foreground tabular-nums">
-              {war.clanDestruction.toFixed(1)}% vs{" "}
-              {war.opponentDestruction.toFixed(1)}% destruction ·{" "}
-              {war.attacksUsed}/{war.attacksTotal} attacks
-              {warLive && war.attacksTotal - war.attacksUsed > 0 && (
-                <span className="text-amber-400">
-                  {" "}· {war.attacksTotal - war.attacksUsed} left
-                </span>
-              )}
-            </p>
             {(war.bestAttack || war.bestDefense) && (
               <div className="grid grid-cols-2 gap-2 border-t border-border pt-2 text-xs">
                 {war.bestAttack && (
