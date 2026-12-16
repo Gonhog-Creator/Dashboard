@@ -160,13 +160,20 @@ export function OverviewPanel({
             const nw = cutoff
               ? data.netWorthSeries.filter((p) => p.date >= cutoff)
               : data.netWorthSeries;
+            // Tight domain: span the data range so day-to-day moves stay
+            // visible (financial-chart convention — no clamp to zero).
+            const vals = nw.map((p) => p.value);
+            const lo = Math.min(...vals);
+            const hi = Math.max(...vals);
+            const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.01);
+            const nwDomain: [number, number] = [lo - pad, hi + pad];
             return nw.length > 1 ? (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={nw}>
                 <AreaGradient id="nw-area" />
                 <CartesianGrid stroke={chartGrid.stroke} vertical={chartGrid.vertical} />
                 <XAxis dataKey="date" tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={fmtAxis} minTickGap={40} />
-                <YAxis tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={(v) => fmtMoneyCompact(v)} width={70} />
+                <YAxis tick={chartAxis.tick} stroke={chartAxis.stroke} tickFormatter={(v) => fmtMoneyCompact(v)} width={70} domain={nwDomain} />
                 <Tooltip contentStyle={chartTooltipStyle} formatter={(v) => fmtMoney(Number(v))} />
                 <Area type="monotone" dataKey="value" stroke="var(--primary)" strokeWidth={2} fill="url(#nw-area)" />
                 <Brush dataKey="date" height={22} stroke="var(--primary)" travellerWidth={8} fill="rgba(3,5,8,.2)" />

@@ -5,6 +5,24 @@ import { bustNeedsUpdate } from "@/lib/astro/needsUpdate";
 import { registerJob, DegradedError } from "./scheduler";
 
 export async function runFitsScan(): Promise<string> {
+  // Remote mode: the FITS library lives on another machine (e.g. the main
+  // PC). Trigger its fits-scan-push --listen agent over the tailnet; it
+  // scans locally and pushes the result back via /api/fits/ingest.
+  const remote = process.env.FITS_SCAN_REMOTE_URL;
+  if (remote) {
+    const key = process.env.AGENT_API_KEY;
+    const res = await fetch(`${remote.replace(/\/$/, "")}/run`, {
+      method: "POST",
+      headers: key ? { authorization: `Bearer ${key}` } : {},
+      signal: AbortSignal.timeout(180_000),
+    });
+    const text = await res.text();
+    if (!res.ok) {
+      throw new Error(`remote scan failed: ${res.status} ${text.slice(0, 200)}`);
+    }
+    return `remote scan: ${text.slice(0, 200)}`;
+  }
+
   const root = await getFitsScanPath();
   if (!root) return "skipped: no FITS scan path configured";
 
