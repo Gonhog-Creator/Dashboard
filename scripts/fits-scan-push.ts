@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Scan the local FITS library and push the result to the dashboard server.
  *
  * One-shot mode (manual or scheduled):
@@ -93,7 +93,9 @@ if (listenMode) {
     console.log(`fits-scan listener on :${listenPort} — POST /run to trigger`)
   );
 } else {
-  const r = await scanAndPush();
-  console.log(`${r.ok ? "OK" : "FAILED"} — ${r.detail}`);
-  process.exit(r.ok ? 0 : 1);
+  // No top-level await — tsx emits CJS when the package lacks type:module.
+  scanAndPush().then((r) => {
+    console.log(`${r.ok ? "OK" : "FAILED"} — ${r.detail}`);
+    process.exit(r.ok ? 0 : 1);
+  });
 }
