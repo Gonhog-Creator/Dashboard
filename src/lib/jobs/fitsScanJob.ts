@@ -19,6 +19,17 @@ export async function runFitsScan(): Promise<string> {
     );
   }
 
+  return persistFitsScan(result);
+}
+
+/**
+ * Persists a completed library scan into AstroTarget + AstroSession.
+ * Shared by the scheduled job and the /api/fits/ingest endpoint (which accepts
+ * scan results produced on another machine).
+ */
+export async function persistFitsScan(
+  result: Awaited<ReturnType<typeof scanFitsLibrary>>
+): Promise<string> {
   // Persist results into AstroTarget + AstroSession
   for (const t of result.targets) {
     const detail = {

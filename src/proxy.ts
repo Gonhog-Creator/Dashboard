@@ -1,7 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getToken } from "next-auth/jwt";
 
-const PUBLIC_PATHS = ["/login", "/api/auth"];
+// Paths that authenticate themselves (login/auth flow, bearer-keyed machine
+// endpoints). Everything else requires a dashboard session.
+const PUBLIC_PATHS = [
+  "/login",
+  "/api/auth",
+  "/api/bot/status",
+  "/api/fits/ingest",
+  "/api/reports/ingest",
+];
 
 export async function proxy(request: NextRequest) {
   // Auth is optional — when Google creds aren't configured, everything is open.
@@ -17,6 +25,11 @@ export async function proxy(request: NextRequest) {
   const token = await getToken({
     req: request,
     secret: process.env.AUTH_SECRET,
+    // The session cookie is issued under the __Secure- prefix when AUTH_URL is
+    // https, but requests arriving via tailscale serve look plain-http
+    // internally — so the cookie name must come from AUTH_URL's scheme, not
+    // the proxied request URL, or the session is never found.
+    secureCookie: (process.env.AUTH_URL ?? "").startsWith("https"),
   });
   if (!token) {
     const login = new URL("/login", request.url);

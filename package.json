@@ -50,16 +50,16 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/d3-force": "^3.0.10",
-    "@types/node": "^20",
+    "@types/node": "20.19.43",
     "@types/node-cron": "^3.0.11",
     "@types/papaparse": "^5.5.2",
-    "@types/react": "^19",
+    "@types/react": "19.3.4",
     "@types/react-dom": "^19",
     "@types/three": "^0.186.0",
     "eslint": "^9",
     "eslint-config-next": "16.3.5",
     "prisma": "^6.19.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "5.9.3"
   }
 }
